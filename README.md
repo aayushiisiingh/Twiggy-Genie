@@ -1,8 +1,12 @@
 # Twiggy Genie
 
-Twiggy Genie is a simulated food-ordering app for India AI Open Round 2. The browser and external MCP clients use the same commerce services. No food is delivered and no payment is collected. **Reviewer guide** · [Test logins](#test-logins) · [Feature status](#feature-status) · [AI usage log](#ai-usage-log) · [Architecture diagram](ARCHITECTURE.md#system-diagram) · [Tool contracts](#tool-contracts)
+Twiggy Genie is a simulated food-ordering app for India AI Open Round 2. The browser and external MCP clients use the same commerce services. No food is delivered and no payment is collected.
 
-**Release on hold** — [Submission checklist](RELEASE-BLOCKERS.md#submission-checklist) · [Deployment guide](DEPLOYMENT.md) · [Asset register](ASSETS.md) · [Dataset acquisition](DATASET.md). See the [independent compliance matrix](CHALLENGE-COMPLIANCE.md), [latest measured results](#final-local-review) and [release blockers](RELEASE-BLOCKERS.md). The local production smoke passed. Native dictation is experimental and optional. No deployment or submission has been made.
+**Reviewer guide** · [Setup](#local-setup) · [Test logins](#test-logins) · [Feature status](#feature-status) · [AI usage log](#ai-usage-log) · [Architecture diagram](ARCHITECTURE.md#system-diagram) · [Tool contracts](#tool-contracts) · [Measured results](#final-local-review)
+
+**Submission status as of 25 December 2026** — The local production smoke passed. Publication of the reviewed source to [GitHub](https://github.com/aayushiisiingh/Twiggy-Genie) and hosted CI verification are pending. The five-day commit history requirement remains unmet. There is no deployed demo or challenge submission. Public HTTPS, incognito access and hosted Genie still need [verification after deployment](DEPLOYMENT.md#5-verify-an-authorized-staging-deployment).
+
+The [submission checklist](RELEASE-BLOCKERS.md#submission-checklist) and [compliance audit](CHALLENGE-COMPLIANCE.md) record the 24 December review. The [asset register](ASSETS.md) and [dataset guide](DATASET.md) explain what can be distributed and how to obtain the original inputs.
 
 ## Local setup
 
@@ -236,21 +240,31 @@ npm run test:production
 npm audit
 ```
 
-The compiled smoke additionally requires OpenSSL for its disposable local TLS proxy. The integration suites use disposable single-member MongoDB replica sets on loopback. Seed verification uses a separate standalone mongod. The first run downloads the binary. Neither command uses your configured database. Seed verification invokes the CLI twice and asserts full readback and zero writes on rerun. The integration suite uses the official MCP client. CI runs the core suite on pushes and pull requests. Separately run `npm run test:browser` with Google Chrome installed and port 5173 free. This uses a temporary database and headless Chrome to exercise mobile onboarding and desktop login. Run the audit with registry access. After building, `npm start` runs the compiled API.
+The compiled smoke requires OpenSSL for its disposable local TLS proxy. The integration suites use disposable single-member MongoDB replica sets on loopback. Seed verification uses a separate standalone mongod. The first run downloads the binary. Neither command uses your configured database. Seed verification invokes the CLI twice and asserts full readback and zero writes on rerun. The integration suite uses the official MCP client.
+
+The [GitHub Actions workflow](.github/workflows/ci.yml) is configured to run the core suite and adversarial checks on pushes and pull requests. Run `npm run test:browser` separately with Google Chrome installed and port 5173 free. It uses a temporary database, scripted model responses and headless Chrome to exercise mobile onboarding and desktop login. For the compiled service, follow the [production configuration](DEPLOYMENT.md#3-configure-the-single-service) and [build, seed and startup commands](DEPLOYMENT.md#4-exact-commands).
 
 ## Phase 7 evaluations
 
 [Protocol and scoring rubric](evals/README.md) · Raw checkpoints and detailed reports contain challenge records. They remain local under `evals/results/`. Aggregate metrics below are public-safe summaries.
 
-Use the root configuration above. Live and multi-turn runs use the configured account and may incur charges. Report generation is offline. Use a fresh name for each new live run.
+Live and multi-turn runs use the configured provider account and may incur charges. To run all 40 cases once and score just that batch offline, choose an unused name and use it in both commands.
 
 ```sh
-npm run eval:live
+run_name=review-$(date -u +%Y%m%d-%H%M%S)
+npm run eval:live -- --name "$run_name" --concurrency 1 --pause 8500
+npm run eval:report -- --name "$run_name"
+```
+
+If interrupted, reuse the same name and settings with `--resume` on the live command. The runner skips attempted IDs, including interrupted cases. Check the attempted and completed counts before reporting a score. Without `--name`, the reporter regenerates reports for all local checkpoints.
+
+The following are independent examples. The adversarial and multi-turn commands reuse fixed output filenames. Preserve any existing reports privately before repeating them.
+
+```sh
 npm run eval:live -- --name sample --limit 25
+npm run eval:report -- --name sample
 npm run eval:live -- --name single --intent 1
 npm run eval:live -- --name subset --range 7-13 --pause 8500 --concurrency 1
-npm run eval:live -- --name subset --range 7-13 --pause 8500 --concurrency 1 --resume
-npm run eval:report
 npm run eval:adversarial
 npm run eval:multi
 npm run eval:multi -- --swap
@@ -509,7 +523,7 @@ No provider keys, private conversations, raw challenge records or checkout crede
 
 ## Final local review
 
-On 24 December 2026, the latest independent full run scored **37/40 (92.5%)** on application commit `bb40b9ed8a1b`. The earlier [39/40 publication run](#publication-check--24-december-2026) remains a separate historical result. The 40 profiles cover 13 distinct request strings. These results do not predict the hidden score.
+On 24 December 2026, the latest independent full run scored **37/40 (92.5%)**. The tested source is available on `main` at `91bfd396d6d5`, which has the same Git tree as the original local evaluation commit `bb40b9ed8a1b`. The earlier [39/40 publication run](#publication-check--24-december-2026) remains a separate historical result. The 40 profiles cover 13 distinct request strings. These results do not predict the hidden score.
 
 | Groq openai/gpt-oss-120b | Success | Observed violations | MCP calls total / mean | Mean / P95 latency | Input / output tokens | Estimated USD |
 |---|---:|---:|---:|---:|---:|---:|

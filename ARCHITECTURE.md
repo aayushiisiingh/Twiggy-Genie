@@ -1,5 +1,7 @@
 # Twiggy Genie architecture
+
 [System diagram](#system-diagram) · [Data model](#storage-and-consistency) · [Design trade-offs](#design-trade-offs)
+
 ## Runtime boundaries
 
 - `apps/web` is a React, Vite and Tailwind account and chat shell. In development the Vite proxy forwards /api, /mcp, /health and /ready. Signup collects credentials and preferences in two steps with one final submission. Browser JavaScript stores no persistent credential.
@@ -11,7 +13,13 @@
 
 The [auth router](apps/api/src/auth.ts) accepts web sessions on account and owner-scoped routes. Email normalization precedes lookup. A sparse unique MongoDB index resolves concurrent signup races. Login performs an Argon2id verification even for an unknown email. Each login rotates the eight-hour cookie. A password change is outside this phase. The API explicitly projects public profile fields and keeps credentials out of responses and logs. Production requires a configured HTTPS origin and a Secure, HttpOnly, SameSite=Strict __Host- cookie. JSON-only writes, origin validation, cross-site rejection and no cross-origin access limit browser forgery. Clients without Origin can use JSON directly.
 
-POST /api/eval/token creates a new identity on every success with a synthetic address and a 24-hour bearer credential. POST /api/auth/mcp-token gives a signed-in user a separate bearer credential. Both credential classes use 32 random bytes and separate SHA-256 digest indexes. Every request checks expiry. Rotating a bearer replaces its digest. Logout revokes the web session and that user's MCP token. An expired session does not truncate a separately issued token's lifetime.
+| Credential | Issuance and lifetime | Verification |
+|---|---|---|
+| Web session | Signup or login sets an eight-hour cookie. | The API matches `User.sessionHash` and checks `sessionExpiresAt`. |
+| External MCP bearer | `POST /api/eval/token` creates a fresh user at a [synthetic city address](README.md#eval-addresses) without a login. `POST /api/auth/mcp-token` issues a bearer for the signed-in user. Both endpoints return only `{"token":"..."}`. | Both paths use the same `User.tokenHash` index and 24-hour `tokenExpiresAt` field. Each user has one active bearer at a time. |
+| Genie delegation | The server issues a short-lived grant for its loopback MCP client. | The [grant resolver](apps/api/src/genie/delegation.ts) checks the in-memory grant, cancellation signal and originating web session. |
+
+Session and bearer credentials each use 32 random bytes. MongoDB stores their SHA-256 digests under separate indexes. Issuing a replacement external bearer invalidates the old one. `DELETE /api/auth/mcp-token` revokes the bearer. Logout revokes both credentials. Natural session expiry leaves a separately issued bearer valid until its own expiry or revocation.
 
 MCP only accepts a verified bearer token. Each SDK handler closes over its own verified principal. Strict tool schemas reject user IDs. The [ownership functions](apps/api/src/ownership.ts) use the authenticated principal and compound owner/resource queries. Missing and foreign records both return 404. Carts are upserted on the owner key. Clients cannot set ownership or write arbitrary order state. Only preview issues a checkout secret.
 
@@ -206,7 +214,9 @@ The [audit matrix](CHALLENGE-COMPLIANCE.md) separates planner accuracy from pers
 
 ## Single-origin production service
 
-[Render configuration](render.yaml) runs the compiled Express API, MCP transport, simulator and static Vite output together. BIND_HOST defaults to loopback and permits 0.0.0.0 only in production. Internal MCP still uses 127.0.0.1 on the listener's actual port. TRUST_PROXY_HOPS defaults to zero and must match the verified ingress. Production requires an exact HTTPS origin, using the platform URL on Render when WEB_ORIGIN is absent. The [production smoke](apps/api/test/production.mjs) exercises both modes of the HTTPS verifier through a temporary local TLS proxy. Public edge behavior remains a separate staging check.
+The proposed [Render configuration](render.yaml) runs the compiled Express API, MCP transport, simulator and static Vite output together. BIND_HOST defaults to loopback and permits 0.0.0.0 only in production. Internal MCP still uses 127.0.0.1 on the listener's actual port. TRUST_PROXY_HOPS defaults to zero and must match the verified ingress. Production requires an exact HTTPS origin, using the platform URL on Render when WEB_ORIGIN is absent.
+
+The [production smoke](apps/api/test/production.mjs) runs the [HTTPS verifier](scripts/verify-https.mjs) against a temporary local TLS proxy. It checks the preview-only path and an explicitly approved simulated checkout, tracking and cancellation. The separate `--browser` check opens a fresh Chrome context and requires a secure session, reported model usage, the expected tool sequence, a visible preview and an empty order history before logout. It rejects `--approve-simulation`. The local browser rehearsal used scripted model output. [Public HTTPS and hosted model verification](DEPLOYMENT.md#5-verify-an-authorized-staging-deployment) remain pending.
 
 Data is acquired by pinned digest at build time. The pre-deploy seed verifies the files and writable replica set, upserts by original IDs and checks full readback. Only apps/web/dist is a static file root. Database credentials, provider keys, original inputs and local evidence stay outside it. See [deployment](DEPLOYMENT.md) and [asset provenance](ASSETS.md).
 
