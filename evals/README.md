@@ -87,3 +87,26 @@ npm run eval:report -- --name protein-recheck
 ```
 
 The measured 12/12 comprises six metered cases and six deterministic refusals. Three simulated orders had a separate approval turn. The original publication result of 39/40 is unchanged. The fresh subset is not an estimate of a new full result.
+
+## Full evaluation after ingredient checks
+
+The `final-review` run used the application and scorer from local commit `bb40b9ed8a1b`. It used all 40 original profiles in order with one worker and no case selection. Reproduce it with the following commands, changing the run name everywhere for each new measurement and supplying the path to a privately downloaded original archive.
+
+```sh
+npm run eval:live -- --name final-review --concurrency 1 --pause 8500
+npm run eval:report -- --name final-review
+node --env-file-if-exists=.env scripts/audit.mjs /tmp/twiggy-original.zip final-review
+```
+
+The audit compares the scored rows with the recorded turns, catalogue, usage and tool events. Keep all three generated files under the ignored `evals/results/` directory. Only aggregate results belong in public documentation.
+
+### Preference recheck
+
+Run only the original three misses after the preference change with a separate unused name. These commands produced the three-case measurement in the [final local review](../README.md#final-local-review).
+
+```sh
+npm run eval:live -- --name preference-recheck --intent 2,30,36 --concurrency 1 --pause 8500
+npm run eval:report -- --name preference-recheck
+```
+
+The full-batch audit expects all 40 original profiles. For a new full measurement, repeat the full commands above with an unused name and sufficient quota. Never merge the follow-up rows into the prior score.

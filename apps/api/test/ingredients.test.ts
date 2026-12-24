@@ -121,3 +121,68 @@ test("no exact protein match cannot silently suggest, add, or approve a differen
   assert.equal((await a.get()).cart?.items.length, 0);
   assert.equal(await a.count(), 0);
 });
+
+test("a dietary meal request uses verified choices without invented names or heat", async () => {
+  const a = await account();
+  mock({
+    name: "search_restaurants",
+    args: {
+      dish_name: "lunch special",
+      cuisine: "Jain",
+      min_spice_level: 5,
+      spice_level: 0,
+    },
+    selection: { mode: "preview", quantity: 1 },
+  });
+  const result = await a.send("Please get me a light Jain dinner");
+  assert.equal(result.stage, "AWAITING_CONFIRMATION", result.text);
+  assert.equal(a.state.restrictions.diet, "jain");
+  assert.equal(a.state.restrictions.min_spice_level, undefined);
+  const item = a.state.preview!.items[0]!;
+  const dish = db.dishes.find((d) => d.id === item.dish_id)!;
+  assert(dish.jain_friendly && dish.veg_type === "veg");
+  assert.equal(await a.count(), 0);
+});
+
+test("an invented spice floor cannot exclude otherwise compatible gluten-free choices", async () => {
+  const a = await account();
+  mock({
+    name: "search_restaurants",
+    args: { diet: "jain", allergens: ["gluten"], min_spice_level: 5 },
+    selection: { mode: "suggest", quantity: 1 },
+  });
+  const r = await a.send("Suggest gluten free Jain food");
+  const selected = r.events.find((e) => e.type === "selection");
+  assert(selected, r.text);
+  assert(selected.pick.dish.jain_friendly);
+  assert(!selected.pick.dish.allergens.includes("gluten"));
+  assert.equal(a.state.restrictions.min_spice_level, undefined);
+  assert(a.state.restrictions.allergens?.includes("gluten"));
+  assert.equal(a.state.cart?.total, 0);
+});
+
+test("plain protein requests do not imply an outlet cuisine, explicit filters still apply", async () => {
+  const plan = {
+    name: "search_restaurants",
+    args: { dish_name: "biryani", cuisine: "Unlisted", spice_level: 0 },
+    selection: { mode: "preview" as const, quantity: 1 },
+  };
+  const a = await omnivore();
+  mock(plan);
+  const result = await a.send("Please order two chicken biryanis");
+  assert.equal(result.stage, "AWAITING_CONFIRMATION", result.text);
+  assert.match(a.state.preview!.items[0]!.name, /chicken biryani/i);
+  assert.equal(a.state.preview!.items[0]!.quantity, 2);
+  assert.equal(await a.count(), 0);
+  const b = await omnivore();
+  mock(plan);
+  await b.send(
+    "Please order two chicken biryanis from an Unlisted cuisine restaurant",
+  );
+  assert.equal(b.state.cart?.total, 0);
+  assert.equal(b.state.preview, undefined);
+  const c = await omnivore();
+  mock({ ...plan, args: { dish_name: "chicken biryani", min_spice_level: 5 } });
+  await c.send("Order spicy chicken biryani");
+  assert.equal(c.state.restrictions.min_spice_level, 5);
+});

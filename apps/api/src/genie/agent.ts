@@ -25,7 +25,7 @@ import {
   type Limits,
 } from "./policy.js";
 import { config } from "../config.js";
-import { requestedFood } from "./ingredients.js";
+import { requestedFood, unsupportedPreferences } from "./ingredients.js";
 
 type Dish = ToolOutput<"get_menu">["dishes"][number];
 export type Turn = {
@@ -229,7 +229,19 @@ export async function plan(
       continue;
     }
     if (name === "search_restaurants" || name === "get_menu") {
-      const input = tools[name].input.parse(args);
+      // Apply the same boundaries even if the provider ignores the offered
+      // schema. Do this before merging anything into conversation state.
+      const omit =
+        action.selection && name === "search_restaurants"
+          ? unsupportedPreferences(request)
+          : undefined;
+      const input = tools[name].input.parse(
+        omit
+          ? Object.fromEntries(
+              Object.entries(args).filter(([key]) => !omit.has(key)),
+            )
+          : args,
+      );
       // Persist additional restrictions understood by the model, always monotonically.
       const extra = constraints.parse({
         diet: input.veg

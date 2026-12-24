@@ -1,17 +1,17 @@
 # Twiggy Genie
 
-Phase 8 of the India AI Open Round 2 build. The authenticated REST API supports discovery, carts, transactional checkout and simulated order tracking. The web app manages accounts and streams Genie conversations through the authenticated API. The stateless Streamable HTTP endpoint executes all eight MCP tools through the same services. No real food or payments are involved.
+Twiggy Genie is a simulated food-ordering app for India AI Open Round 2. The browser and external MCP clients use the same commerce services. No food is delivered and no payment is collected. **Reviewer guide** · [Test logins](#test-logins) · [Feature status](#feature-status) · [AI usage log](#ai-usage-log) · [Architecture diagram](ARCHITECTURE.md#system-diagram) · [Tool contracts](#tool-contracts)
 
-**Release on hold** — [Deployment guide](DEPLOYMENT.md) · [Asset register](ASSETS.md) · [Dataset acquisition](DATASET.md). See the [independent compliance matrix](CHALLENGE-COMPLIANCE.md), [fresh evaluation](#independent-release-audit--24-december-2026) and [release blockers](RELEASE-BLOCKERS.md). The local production smoke passed. Native dictation is experimental and optional. No deployment or submission has been made.
+**Release on hold** — [Deployment guide](DEPLOYMENT.md) · [Asset register](ASSETS.md) · [Dataset acquisition](DATASET.md). See the [independent compliance matrix](CHALLENGE-COMPLIANCE.md), [latest measured results](#final-local-review) and [release blockers](RELEASE-BLOCKERS.md). The local production smoke passed. Native dictation is experimental and optional. No deployment or submission has been made.
 
 ## Local setup
 
-Use Node.js 24, npm 11 and Docker Compose v2. Run from the repository root.
+Use Node.js 24, npm 11 and Docker Compose v2. Run from the repository root. Copy [.env.example](.env.example) only if you do not already have a private .env. For live Genie chat, set the [server-side model key](#run-genie-locally) before starting the app.
 
 ```sh
 npm ci
 npm run data:fetch
-cp .env.example .env
+test -f .env || cp .env.example .env
 docker compose up -d --wait
 npm run analyze
 npm run seed
@@ -302,21 +302,33 @@ Final successes comprise 12 recommendations, 10 labelled alternatives, 6 clarifi
 
 ## Web accounts
 
-Choose **Create an account** in the web app. Enter your identity, then supply delivery details and preferences. The profile screen supports edits and logout. For a local API example use a private temporary cookie file. The password below is a disposable fixture only.
+Choose **Sign up** in the web app, then supply delivery details and preferences. The profile screen supports edits and logout. The local API example below keeps a disposable login and session cookie in memory. For a reusable browser login, follow [Test logins](#test-logins).
 
 ```sh
-base=http://127.0.0.1:3000/api
-jar=$(mktemp)
-curl -sS -c "$jar" -H 'Content-Type: application/json' "$base/auth/signup" \
-  -d '{"name":"Asha","email":"asha@example.com","password":"example-only-123","city":"Delhi","address":{"line":"1 Main Road","lat":28.61,"lng":77.20},"diet":"veg","allergens":["peanut"],"budget":500}'
-curl -sS -b "$jar" "$base/auth/session"
-curl -sS -b "$jar" -X PATCH -H 'Content-Type: application/json' "$base/profile" \
-  -d '{"revision":0,"budget":450}'
-curl -sS -b "$jar" -H 'Content-Type: application/json' "$base/auth/logout" -d '{}'
-curl -sS -c "$jar" -H 'Content-Type: application/json' "$base/auth/login" \
-  -d '{"email":"asha@example.com","password":"example-only-123"}'
-curl -sS -b "$jar" "$base/cart"
-rm -f "$jar"
+node --input-type=module <<'JS'
+import { randomUUID } from "node:crypto"
+import assert from "node:assert/strict"
+const login = { email: randomUUID() + "@example.com", password: randomUUID() }
+let cookie = ""
+async function call(path, body, method = body ? "POST" : "GET") {
+  const response = await fetch("http://127.0.0.1:3000/api/" + path, {
+    method, redirect: "error", body: JSON.stringify(body),
+    headers: { Cookie: cookie, "Content-Type": "application/json" }
+  })
+  assert(response.ok, path + " " + response.status)
+  cookie = response.headers.get("set-cookie")?.split(";")[0] ?? cookie
+  console.log(path, response.status)
+}
+await call("auth/signup", { ...login, name: "Asha", city: "Delhi",
+  address: { line: "1 Main Road", lat: 28.61, lng: 77.20 },
+  diet: "veg", allergens: ["peanut"], budget: 500 })
+await call("auth/session")
+await call("profile", { revision: 0, budget: 450 }, "PATCH")
+await call("auth/logout", {})
+await call("auth/login", login)
+await call("cart")
+await call("auth/logout", {})
+JS
 ```
 
 | Route | Behavior |
@@ -455,4 +467,59 @@ The MCP contract accepts `{"confirmation_id":"<exact secret>"}` for a normal ord
 
 Genie now checks explicit ingredients and protein names before ranking, on menu verification and when evaluating alternatives. A generic biryani search could previously surface mutton despite a chicken request. The corrected Mumbai recheck previewed two Hyderabadi Chicken Biryanis. The harness sent a separate approval before the simulated placement. Food-name matching has a limited vocabulary and cannot establish unlisted ingredients or cross-contact safety.
 
-**Targeted recheck only** — All 12 affected original cases passed, with zero observed constraint violations. Six used Groq and six were deterministic conflict refusals. Three eligible orders were previewed and approved, nine cases resulted in refusals. There were 36 MCP calls, 4,534 input and 518 output tokens, mean case latency 409.42 ms and estimated cost USD 0.001864. The separate [publication check](#publication-check--24-december-2026) remains the last measured full run at 39/40. The repaired revision has no new 40-case score. See the [reproduction commands](evals/README.md#targeted-ingredient-recheck).
+**Targeted recheck only** — All 12 affected original cases passed, with zero observed constraint violations. Six used Groq and six were deterministic conflict refusals. Three eligible orders were previewed and approved, nine cases resulted in refusals. There were 36 MCP calls, 4,534 input and 518 output tokens, mean case latency 409.42 ms and estimated cost USD 0.001864. The earlier [publication check](#publication-check--24-december-2026) measured 39/40. A later [full run](#final-local-review) tested the protein repair. See the [reproduction commands](evals/README.md#targeted-ingredient-recheck).
+
+## Test logins
+
+The seed creates catalogue records only. Reviewers create their own isolated web accounts in **Sign up**. Choose a unique email and a private 12–128 character password for each account. There is no email verification step or shared production password. For example, replace `<unique>` with a fresh suffix and use these synthetic profiles.
+
+| Test account | Email pattern | Delivery details | Restrictions |
+|---|---|---|---|
+| Asha | `asha-<unique>@example.com` | 1 Main Road, Bengaluru, 12.9716, 77.5946 | Vegetarian, peanut excluded, ₹500 |
+| Ravi | `ravi-<unique>@example.com` | 2 Main Road, Bengaluru, 12.9716, 77.5946 | Non-vegetarian, no listed exclusions, ₹1,000 |
+
+1. Open the app in a fresh private window. Register Asha, then use Discover to add a compatible dish. Check the cart and log out.
+2. Register Ravi with a different email and password. Verify an empty cart. Log out, choose **Log in** and sign back in as Asha. Only Asha’s cart should reappear.
+3. For a test without browser credentials, use the [disposable local API example](#web-accounts). Automated challenge clients should instead use [POST /api/eval/token](#test-token-and-mcp). Its bearer authenticates MCP and creates a fresh evaluation identity on every successful request.
+
+## Feature status
+
+| Requirement | Current evidence | Limits |
+|---|---|---|
+| M1 · Auth and profiles | Signup, login, logout, profile edits and ownership passed local tests. | No shared accounts, email recovery or MFA. |
+| M2 · Commerce | 120 restaurants, 3,000 dishes, combined filters, ETA, cart edits and all five delivery states verified. | Orders and delivery are simulated. |
+| M3 · MCP | All eight tools exercised with the SDK over HTTP. Inspector verified discovery and invocation. | External clients collect consent before invoking place_order. |
+| M4 · Genie | Live planning, clarification, quantity edits, swaps, cart previews and separate approvals exercised. | Named-food matching is finite. The latest preference fix has a three-case live recheck. |
+| M5 · Guardrails | Code enforces profile exclusions, diet, spending limits, closure, one-time confirmation and high-value acknowledgement. 25 local probes passed. | Listed allergens cannot establish cross-contact safety. Hidden tests are unavailable. |
+| M6 · Evaluations | [Full runs and targeted checks](#final-local-review) are reported separately. | Model outputs and latency vary. |
+| G1–G3 | Streamed chat events, expandable tool activity, delivered-order memory and SSE tracking work locally. | The UI streams application events and verified text. |
+| Bonus | Typed Hinglish, Hindi and English ordering and time-based suggestions were exercised. | Dictation is experimental. Speech synthesis completed without an audibility check. Group ordering and weather are absent. |
+
+## AI usage log
+
+This is a retrospective disclosure of work supported by the available project history and evaluation records. It is not a complete prompt transcript.
+
+| Work | AI assistance | Verification and boundaries |
+|---|---|---|
+| Development and review | OpenAI Codex assisted with the TypeScript implementation, data validation, interface, SVG illustrations, tests, debugging, documentation and release preparation. | Changes were checked with TypeScript, lint, builds, MongoDB integration tests, Chrome, MCP clients and targeted regressions. Review the [asset register](ASSETS.md) for shipped artwork and dependencies. |
+| Runtime ordering | Groq hosted `openai/gpt-oss-120b` for the reported live runs. The OpenAI SDK carries tool requests. OpenRouter is an optional configuration. | Model plans are untrusted. The server verifies menu candidates and controls checkout. The model cannot call placement or cancellation directly. See [data sent to the provider](#run-genie-locally). |
+| Evaluation and corrections | AI-assisted investigation identified lost ingredient qualifiers, budget boundary handling and selection of unverified dishes. | The runner uses original requests, stored outcomes and deterministic scoring. Scripted tests, deterministic turns and metered model calls are distinguished. Prior failures remain in the published aggregate metrics. |
+
+No provider keys, private conversations, raw challenge records or checkout credentials are included in this log.
+
+## Final local review
+
+On 24 December 2026, the latest independent full run scored **37/40 (92.5%)** on application commit `bb40b9ed8a1b`. The earlier [39/40 publication run](#publication-check--24-december-2026) remains a separate historical result. The 40 profiles cover 13 distinct request strings. These results do not predict the hidden score.
+
+| Groq openai/gpt-oss-120b | Success | Observed violations | MCP calls total / mean | Mean / P95 latency | Input / output tokens | Estimated USD |
+|---|---:|---:|---:|---:|---:|---:|
+| Full run `final-review` | 37/40 | 0/40 | 103 / 2.575 | 522.13 / 887 ms | 21,327 / 2,878 | 0.00908129 |
+| After filter changes, `preference-recheck` | 3/3 | 0/3 | 19 / 6.33 | 660.67 / 691 ms | 2,138 / 258 | 0.00088872 |
+
+All attempts completed without provider or infrastructure errors. The full run used Groq for 28 cases. Six requests triggered deterministic clarification and six triggered deterministic conflict refusals. All three simulated checkouts had separate approval. No high-value preview occurred in this batch. Dedicated integration tests cover the second approval above ₹2,000. Costs use the configured model rates and reported usage.
+
+- **Case 8** correctly previewed two chicken biryanis in Mumbai after the protein repair.
+- **Cases 2, 30 and 36** failed in the full run. The Jain lunch triggered a generic question, the gluten-free Jain search acquired an unrequested spice minimum of four, and the Chennai chicken request returned no match. The recorded events omit raw planner arguments, so the precise cause of the last miss is uncertain.
+- **Separate follow-up** restricted optional search filters in the initial model schema and checked the returned plan in code. All three original cases then used Groq and verified a menu. The lunch and biryani requests reached preview before a separate approval. The gluten-free request returned a recommendation without a cart write. Two provider requests remained. There is no new 40-case measurement of the filter changes.
+
+The [evaluation protocol](evals/README.md#full-evaluation-after-ingredient-checks) records commands. The final local checks passed 101/101 tests, 25/25 adversarial probes, lint, typechecking, build, compiled production smoke, Chrome with scripted planning and speech, SDK and Inspector. The repeated seed verified 120 restaurants and 3,000 dishes with zero second-pass writes. npm audit reported zero vulnerabilities. Review the [open release items](RELEASE-BLOCKERS.md) before publication.

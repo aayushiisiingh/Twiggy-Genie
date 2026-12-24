@@ -123,6 +123,45 @@ function words(text: string) {
   );
 }
 
+// Limit optional search preferences on the initial, empty-cart plan. Keep
+// profile constraints, prior restrictions and safety filters independent.
+export function unsupportedPreferences(request: string) {
+  const omit = new Set<string>();
+  const tokens = words(request);
+  const meal = /^(?:breakfast|lunch|dinner|meal|snack|food|brunch)$/;
+  const filler =
+    /^(?:a|an|the|some|for|me|one|two|three|four|please|get|bring|order|add|want|i|like|suggest|show|recommend)$/;
+  const generalMeal =
+    tokens.some((w) => meal.test(w)) &&
+    tokens.every(
+      (w) =>
+        meal.test(w) ||
+        filler.test(w) ||
+        /^(?:light|veg|vegetarian|jain|nonveg|eggetarian)$/.test(w),
+    );
+  if (generalMeal) {
+    omit.add("dish_name");
+    omit.add("restaurant_name");
+    omit.add("cuisine");
+  } else if (
+    tokens.some((w) => ingredients.has(w)) &&
+    tokens.some((w) => dishes.has(w)) &&
+    tokens.every((w) => filler.test(w) || ingredients.has(w) || dishes.has(w))
+  ) {
+    // A dish name alone does not specify the outlet's cuisine.
+    omit.add("cuisine");
+  }
+  if (
+    !/\b(?:spic\w*|heat|hot|mild\w*|chill?i\w*|teekh\w*|tikh\w*|mirch\w*)\b|तीख|मिर्च/i.test(
+      request,
+    )
+  ) {
+    omit.add("min_spice_level");
+    omit.add("spice_level");
+  }
+  return omit;
+}
+
 export function requestedFood(request: string) {
   // The source of a swap identifies the line to remove, not the new ingredient.
   const target = request

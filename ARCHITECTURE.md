@@ -1,5 +1,5 @@
 # Twiggy Genie architecture
-
+[System diagram](#system-diagram) · [Data model](#storage-and-consistency) · [Design trade-offs](#design-trade-offs)
 ## Runtime boundaries
 
 - `apps/web` is a React, Vite and Tailwind account and chat shell. In development the Vite proxy forwards /api, /mcp, /health and /ready. Signup collects credentials and preferences in two steps with one final submission. Browser JavaScript stores no persistent credential.
@@ -215,3 +215,47 @@ Data is acquired by pinned digest at build time. The pre-deploy seed verifies th
 A valid catalogue ID alone cannot establish that a selection matches the request. The [ingredient matcher](apps/api/src/genie/ingredients.ts) derives required and excluded terms from the current request, handles known aliases and separates a swap target from its original line. When the planner supplies a broad filter, Genie narrows the name before restaurant ranking. This matters because search returns a single ranked match per outlet. Genie also filters leads, verified menu choices and relaxed alternatives. An unrelated item cannot become a selectable ID merely by being present in that menu. Accepting an earlier suggestion rechecks its name as well as the price and spice level. A missing match leads to clarification or refusal. The matcher uses a finite vocabulary and catalogue names. It does not replace server diet or allergen checks.
 
 The MCP adapter validates the optional literal approval field before passing the normalized input into the same transaction used by REST. Binding, expiry, one-time consumption, cart clearing, order creation and the independent high-value gate remain in that transaction. Genie still sends confirmed=true only from its application-controlled approval handler.
+
+## System diagram
+
+```mermaid
+flowchart TD
+    Browser["React web app"] -->|"Session cookie · profile, cart and orders"| REST["Express REST API"]
+    Browser -->|"Chat turn"| Genie["Genie · turn state and approvals"]
+    Genie -->|"NDJSON · activity, cart and preview"| Browser
+    Genie -->|"Restricted tool planning"| Model["Groq or configured provider"]
+    Model -->|"Untrusted plan"| Genie
+    Genie -->|"SDK client · short-lived delegated bearer"| MCP["Streamable HTTP /mcp · eight tools"]
+    Evaluator["Evaluator"] -->|"POST /api/eval/token"| Token["Fresh evaluation user"]
+    Token -->|"Bearer token"| Evaluator
+    Evaluator -->|"Authenticated tool calls"| MCP
+    Client["External MCP client"] -->|"User bearer"| MCP
+    REST --> Services["Shared catalogue, cart, checkout and order services"]
+    MCP --> Services
+    Token --> DB[("MongoDB replica set")]
+    Genie -->|"Conversation and messages"| DB
+    Services -->|"Owner checks and transactional writes"| DB
+    Worker["Order simulator"] -->|"Persist due transitions"| DB
+    Worker -->|"Wake subscribers"| Events["Owner-scoped SSE"]
+    DB -->|"Read current order history"| Events
+    Events -->|"Order progress"| Browser
+```
+
+The [data model](#storage-and-consistency) lists the eight stored entities, their identifiers and their indexes. The [transaction boundary](#confirmation-and-transaction-boundary) describes the code that consumes a preview and creates an order.
+
+## Design trade-offs
+
+| Decision | Benefit | Cost and mitigation |
+|---|---|---|
+| Route Genie through the same HTTP tools as external clients | One set of commerce checks and a reproducible client trace. | Loopback requests add latency. A per-turn grant binds Genie to one process. Multiple instances would need shared delegation or equivalent routing. |
+| Store a short-lived confirmation digest and consume it transactionally | Replays, concurrent placements and stale previews fail against current database state. | MongoDB must support transactions. An uncertain write is reconciled against persisted orders before retry. |
+| Filter and rank the supplied catalogue in the API | All constraints apply to the same dish. ETA can be calculated for the current destination. | Fetching city menus has a bounded cost at challenge scale. Larger catalogues need indexed candidate selection and load testing. |
+| Limit the model to planning and render verified results in code | A tool proposal cannot itself authorize checkout. Server prices and statuses stay authoritative. | Less free-form dialogue. Unrecognized phrases can require clarification. Named foods are checked against the available catalogue vocabulary. |
+| Persist simulator deadlines and reconcile SSE from stored history | Restart recovery and reconnects do not depend on a browser timer. | A persistent worker is required. Cross-process updates may wait for the next reconciliation. |
+| Keep challenge inputs out of Git | The public source can be reproduced without bundling the original archive. | A clean build needs the pinned download or a verified private copy. Unexpected checksums stop installation. |
+
+### Initial search preferences
+
+Genie narrows the first empty-cart search schema before sending it to the provider. A generic meal request can omit a dish and restaurant entirely. An ingredient with a dish family does not imply an outlet cuisine. Spice filters require a heat cue in the request. The server applies the same checks to the returned plan before merging preferences. Existing limits, diet, allergens, budgets, deadlines, ingredient checks and live menu verification remain in force. This applies to Genie's planning step only. The eight external MCP contracts are unchanged.
+
+The checks use a finite vocabulary. An unsupported phrase can still need clarification. Local evaluation traces preserve the resulting restrictions and tool sequence without retaining a complete raw provider payload. This limits diagnosis of transient model behavior.

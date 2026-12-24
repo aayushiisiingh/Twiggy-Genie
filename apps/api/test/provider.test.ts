@@ -109,3 +109,57 @@ test("mock provider 429, unavailable models and missing credentials yield saniti
     assert.equal(attempts, status ? 1 : 0);
   }
 });
+
+test("the initial provider schema only offers grounded meal and heat preferences", async () => {
+  const search = {
+    name: "search_restaurants",
+    inputSchema: {
+      type: "object" as const,
+      properties: {
+        dish_name: { type: "string" },
+        cuisine: { type: "string" },
+        min_spice_level: { type: "integer" },
+        diet: { type: "string" },
+      },
+    },
+  };
+  const observed: string[][] = [];
+  const provider = providerAdapter(
+    () => "test-placeholder",
+    async (_url, init) => {
+      const body = JSON.parse(String(init?.body));
+      observed.push(Object.keys(body.tools[0].function.parameters.properties));
+      const call = {
+        index: 0,
+        function: {
+          name: search.name,
+          arguments: JSON.stringify({ mode: "suggest", quantity: 1 }),
+        },
+      };
+      const chunk = { choices: [{ delta: { tool_calls: [call] } }] };
+      return new Response(
+        "data: " + JSON.stringify(chunk) + "\n\ndata: [DONE]\n\n",
+        {
+          headers: { "content-type": "text/event-stream" },
+        },
+      );
+    },
+  );
+  for (const text of [
+    "Suggest a vegetarian breakfast",
+    "Suggest spicy Chinese noodles",
+  ]) {
+    await provider(
+      { ...ctx, text, cart: { items: [] } },
+      [search],
+      AbortSignal.timeout(2000),
+      () => {},
+    );
+  }
+  assert.deepEqual(observed[0], ["diet", "mode", "quantity"]);
+  assert.deepEqual(observed[1], [
+    ...Object.keys(search.inputSchema.properties),
+    "mode",
+    "quantity",
+  ]);
+});
