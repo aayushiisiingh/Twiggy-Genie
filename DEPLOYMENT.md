@@ -10,11 +10,11 @@
 
 ### Publish only the reviewed branch
 
-The local history covers one day. Resolve the [eligibility issue](RELEASE-BLOCKERS.md#submission-checklist) before the first push. After separate approval for publication, confirm the working tree is clean, `origin` points at the repository above, and no unexpected remote refs appeared. Review any unexpected output before proceeding.
+Count distinct dates on the branch being published. Local backup refs can contain other copies of the same history. Resolve the [eligibility issue](RELEASE-BLOCKERS.md#submission-checklist) before the first push. After separate approval for publication, confirm the working tree is clean, `origin` points at the repository above, and no unexpected remote refs appeared. Review any unexpected output before proceeding.
 
 ```sh
 git status --short --branch
-git log --all --reflog --format='%h %aI %cI'
+git log main --format='%h %aI %cI'
 git ls-remote --heads --tags origin
 git ls-files data .env docs/screenshots .local-assets evals/results
 npm run scan:secrets
@@ -60,7 +60,7 @@ GENIE_TIMEOUT_MS=45000
 GENIE_MAX_STEPS=10
 ```
 
-- `MONGODB_URI` must be the Atlas Drivers SRV string for the intended database with encoded credentials. Use database path `/twiggy_genie` and query options `retryWrites=true&w=majority`. Retain any Atlas-specific parameters.
+- `MONGODB_URI` must be the Atlas Drivers SRV string for the intended database with encoded credentials. Use database path `/twiggy_genie` and query options `retryWrites=true&w=majority`. Retain any Atlas-specific parameters. Production startup and seeding reject a missing database path before connecting. This prevents accidental use of the driver's default `test` database. Confirm the named database matches the user’s Atlas role.
 - `GROQ_API_KEY` must be a fresh private key. Leave `OPENROUTER_API_KEY`, `GENIE_INPUT_USD_PER_MILLION` and `GENIE_OUTPUT_USD_PER_MILLION` unset for this configuration.
 - Let Render inject `PORT`, `RENDER` and `RENDER_EXTERNAL_URL`. Leave `WEB_ORIGIN` unset for the default Render address. For a custom domain set it to the exact HTTPS origin and run the checks against that hostname. Outside Render set `WEB_ORIGIN` explicitly and supply the service port.
 
@@ -88,7 +88,9 @@ This verifies file checksums, runs the compiled seed, checks for a writable tran
 npm start
 ```
 
-The runtime needs workspace packages, native Argon2, apps/api/dist and apps/web/dist. Do not run Vite in production. GET /health reports liveness. GET /ready checks the MongoDB connection and ping. It does not check provider quota, worker lag or catalogue counts.
+The runtime needs workspace packages, native Argon2, apps/api/dist and apps/web/dist. Do not run Vite in production. `GET /health` reports process liveness. Render checks `GET /ready`, which returns 503 if MongoDB is disconnected or its ping fails. A three-second ping timeout leaves room for the response within [Render's five-second health check](https://render.com/docs/health-checks). Readiness does not check provider quota, worker lag or catalogue counts.
+
+On `SIGTERM` the old instance stops accepting connections, stops its simulator and ends active order streams so browsers can reconnect and recover persisted status. The Blueprint allows [60 seconds for shutdown](https://render.com/docs/deploys) to accommodate the configured 45-second Genie deadline. Keep this margin when adjusting timeouts. During a staging rollout, check that tracking reconnects and the previous process exits cleanly.
 
 ## 5. Verify an authorized staging deployment
 

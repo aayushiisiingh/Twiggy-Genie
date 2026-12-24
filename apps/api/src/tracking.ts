@@ -12,6 +12,11 @@ export const subscribe = authenticated(async (user, req, res) => {
     return;
   }
   if (res.destroyed) return;
+  const shutdown: AbortSignal | undefined = req.app.locals.shutdownSignal;
+  if (shutdown?.aborted) {
+    res.status(503).end();
+    return;
+  }
   res.set({
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-store, no-transform",
@@ -35,11 +40,11 @@ export const subscribe = authenticated(async (user, req, res) => {
           _id: user._id,
           ...sessionFilter(req),
         });
+        if (res.destroyed || res.writableEnded) return;
         if (!valid || !row) {
           res.end();
           return;
         }
-        if (res.destroyed) return;
         if (row.history.length > sent) {
           sent = row.history.length;
           res.write(
@@ -64,9 +69,12 @@ export const subscribe = authenticated(async (user, req, res) => {
     }
   }
   const topic = "order:" + id;
+  const endStream = () => res.end();
+  shutdown?.addEventListener("abort", endStream, { once: true });
   orderEvents.on(topic, wake);
   const timer = setInterval(wake, 12000);
   res.once("close", () => {
+    shutdown?.removeEventListener("abort", endStream);
     clearInterval(timer);
     orderEvents.off(topic, wake);
   });

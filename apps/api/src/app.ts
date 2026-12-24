@@ -36,7 +36,8 @@ app.get("/ready", async (_, res) => {
   try {
     const { db, readyState } = mongoose.connection;
     if (!db || readyState !== 1) throw new Error();
-    await db.admin().ping();
+    // Leave time to return 503 inside Render's five-second probe deadline.
+    await db.admin().ping({ timeoutMS: 3000 });
     res.json({ status: "ready" });
   } catch {
     res.status(503).json({ status: "unavailable" });

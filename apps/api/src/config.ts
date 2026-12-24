@@ -6,6 +6,13 @@ export const config = z
     MONGODB_URI: z
       .string()
       .regex(/^mongodb(\+srv)?:\/\//)
+      // A cluster-only URI silently selects the driver's default database.
+      .refine(
+        (uri) =>
+          process.env.NODE_ENV !== "production" ||
+          /^mongodb(?:\+srv)?:\/\/[^/?#]+\/[^/?#\s]+(?:\?|$)/.test(uri),
+        "Production MONGODB_URI must include an explicit database name",
+      )
       .default("mongodb://127.0.0.1:27017/twiggy_genie?directConnection=true"),
     ORDER_STEP_MS: z.coerce
       .number()

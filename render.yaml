@@ -12,6 +12,8 @@ services:
     preDeployCommand: npm run seed:production
     startCommand: npm start
     healthCheckPath: /ready
+    # Let in-flight turns finish within the 45-second Genie deadline.
+    maxShutdownDelaySeconds: 60
     envVars:
       - key: NODE_VERSION
         value: "24"

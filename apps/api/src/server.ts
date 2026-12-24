@@ -20,6 +20,8 @@ await Promise.all(
   mongoose.modelNames().map((name) => mongoose.model(name).init()),
 );
 const stopSimulator = simulator().start();
+const shutdown = new AbortController();
+app.locals.shutdownSignal = shutdown.signal;
 const server = app.listen(config.PORT, config.BIND_HOST, () =>
   console.log("Twiggy API listening on", config.PORT),
 );
@@ -27,4 +29,6 @@ for (const signal of ["SIGINT", "SIGTERM"])
   process.once(signal, () => {
     stopSimulator();
     server.close(() => void mongoose.disconnect());
+    // Long-lived tracking connections otherwise keep server.close() pending.
+    shutdown.abort();
   });
