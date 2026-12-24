@@ -1,3 +1,4 @@
+import { registerReviewer, verifyGeniePreview } from "./preview-check.mjs";
 import { chromium } from "playwright-core";
 import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 import { createServer } from "vite";
@@ -103,27 +104,7 @@ try {
   await snap("landing");
   await size(375, 812);
   await snap("mobile");
-  await click("Sign up");
-  await fill("name", "Asha");
-  await fill("email", email);
-  await fill("password", password);
-  await click("Continue");
-  await fill("line", "1 Main Road");
-  await page.selectOption("select[name=city]", "Delhi");
-  await fill("lat", "28.61");
-  await fill("lng", "77.20");
-  await page.selectOption("select[name=diet]", "veg");
-  await fill("budget", "500");
-  await page.check("input[value=peanut]");
-  assert(
-    await page.evaluate(
-      () =>
-        globalThis.document.documentElement.scrollWidth <=
-        globalThis.innerWidth,
-    ),
-  );
-  await click("Create account");
-  await page.getByLabel("Message Genie").waitFor();
+  await registerReviewer(page, email, password);
   await page.locator(".ideas .dish").first().waitFor();
   await size(1440, 960);
   await snap("welcome");
@@ -150,45 +131,7 @@ try {
   assert.equal(await page.getByLabel("Message Genie").inputValue(), "yes");
   assert.equal(await Order.countDocuments(), 0);
   await page.getByLabel("Speech language").selectOption("en-IN");
-  await page
-    .getByLabel("Message Genie")
-    .fill(
-      live
-        ? "Add one Chilli Paneer from Royal Point 3"
-        : "Add one Chilli Paneer",
-    );
-  const chat = page.waitForResponse((r) => r.url().endsWith("/api/genie/turn"));
-  await page.getByRole("button", { name: "Send" }).click();
-  const response = await chat;
-  assert(response.headers()["content-type"].includes("ndjson"));
-  const events = (await response.text())
-    .trim()
-    .split("\n")
-    .map((line) => JSON.parse(line));
-  const calls = events
-    .filter((e) => e.type === "tool_start")
-    .map((e) => e.name);
-  assert.deepEqual(calls, [
-    "view_cart",
-    "search_restaurants",
-    "get_menu",
-    "add_to_cart",
-    "preview_order",
-  ]);
-  assert(
-    events.some(
-      (e) =>
-        e.type === "order_preview" && e.preview.items[0]?.dish_id === "D0053",
-    ),
-  );
-  if (live)
-    assert(
-      events.some(
-        (e) => e.type === "usage" && e.usage.input > 0 && e.usage.output > 0,
-      ),
-    );
-  globalThis.console.log(live ? "Live provider" : "Scripted provider", calls);
-  await page.getByRole("button", { name: "Confirm order · ₹184" }).waitFor();
+  await verifyGeniePreview(page, live);
   await click("Voice");
   await click("Stop recording");
   assert.equal(await page.getByLabel("Message Genie").inputValue(), "yes");

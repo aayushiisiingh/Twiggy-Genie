@@ -2,6 +2,25 @@
 
 **24 December 2026 · Hold public release.** The configured GitHub repository was publicly visible but empty at review. The project remains local. No code was pushed, service purchased, database provisioned, deployment started or submission made. The [evidence matrix](CHALLENGE-COMPLIANCE.md) records the checks. Follow the [deployment guide](DEPLOYMENT.md) only after authorization.
 
+## Submission checklist
+
+| Official condition | Status | Evidence and remaining action |
+|---|---|---|
+| Public repository with five genuine commit dates | FAIL | The [repository](https://github.com/aayushiisiingh/Twiggy-Genie) was public and empty at review. Local history spans one date. Resolve eligibility with the organizer and obtain approval before publishing the reviewed branch. |
+| No secrets in the repository or history | PASS | The local scanner found zero matches in candidate files, built web assets and Git objects. Only the empty marker is tracked under evaluation results. A key disclosed outside Git still needs revocation and replacement. |
+| Live link opens in incognito | PENDING | No hosted service exists. The [external check](DEPLOYMENT.md#5-verify-an-authorized-staging-deployment) is ready. Record the real deployment and test its HTTPS origin from a private browser. |
+| README and environment example | PASS | [Local setup](README.md#local-setup), [.env.example](.env.example), [test logins](README.md#test-logins), [feature status](README.md#feature-status) and [AI usage](README.md#ai-usage-log). Testers sign up with their own passwords. |
+| Architecture documentation | PASS | [Diagram](ARCHITECTURE.md#system-diagram), [data model](ARCHITECTURE.md#storage-and-consistency) and [trade-offs](ARCHITECTURE.md#design-trade-offs). |
+| Exact evaluation and MCP contracts | PASS | Locally verified POST /api/eval/token, the single token field, bearer authentication at /mcp, [eight named tools](README.md#tool-contracts), real SDK calls and Inspector discovery and invocation. Public routing remains pending. |
+
+### History investigation
+
+The initial audit found two commits, `bb40b9e` and `8297ea7`. Both author and committer dates were 24 December 2026 in India. The repository is not shallow. Only `main` exists locally, with one worktree and no stash. The reflogs point to the same commits. Other local refs hold trees only. A full object inventory and unreachable-object search found no additional commit objects. Anonymous GitHub checks found no branches, tags, commits, Actions runs or deployments. No dates were altered.
+
+The supplied checklist requires five days. Even with meaningful work every day from the first commit, the earliest possible fifth date is 28 December 2026. The official deadline and which dates qualify were not provided. If the deadline is earlier, disclose the shortfall and request guidance. Never create empty or backdated commits to fill the gap.
+
+Recheck before publication with `git log --all --reflog --format='%h %aI %cI'`, `git branch -a`, `git reflog --all --format='%h %gD'`, `git fsck --full --no-reflogs --unreachable` and the [branch publication procedure](DEPLOYMENT.md#publish-only-the-reviewed-branch).
+
 ## P0 · Public source publication
 
 - [x] **Keep restricted inputs private.** The original field guide gives seeding and evaluation instructions. No explicit public redistribution grant was established. The dataset, ZIP archives, raw and scored traces, legacy screenshots and retired images are ignored. Fresh acquisition, seven SHA-256 checks, corruption rejection, clean extraction and repeated seed passed. See [DATASET.md](DATASET.md). Retain the exclusions.

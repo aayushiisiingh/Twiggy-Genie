@@ -2,7 +2,7 @@
 
 Twiggy Genie is a simulated food-ordering app for India AI Open Round 2. The browser and external MCP clients use the same commerce services. No food is delivered and no payment is collected. **Reviewer guide** · [Test logins](#test-logins) · [Feature status](#feature-status) · [AI usage log](#ai-usage-log) · [Architecture diagram](ARCHITECTURE.md#system-diagram) · [Tool contracts](#tool-contracts)
 
-**Release on hold** — [Deployment guide](DEPLOYMENT.md) · [Asset register](ASSETS.md) · [Dataset acquisition](DATASET.md). See the [independent compliance matrix](CHALLENGE-COMPLIANCE.md), [latest measured results](#final-local-review) and [release blockers](RELEASE-BLOCKERS.md). The local production smoke passed. Native dictation is experimental and optional. No deployment or submission has been made.
+**Release on hold** — [Submission checklist](RELEASE-BLOCKERS.md#submission-checklist) · [Deployment guide](DEPLOYMENT.md) · [Asset register](ASSETS.md) · [Dataset acquisition](DATASET.md). See the [independent compliance matrix](CHALLENGE-COMPLIANCE.md), [latest measured results](#final-local-review) and [release blockers](RELEASE-BLOCKERS.md). The local production smoke passed. Native dictation is experimental and optional. No deployment or submission has been made.
 
 ## Local setup
 
@@ -120,12 +120,12 @@ Search matches are leads. If the model proposes a dish directly from the latest 
 Every valid JSON request creates a fresh user. Use one of veg, jain, eggetarian or nonveg and a dataset city. The budget is in whole rupees and may be omitted for sample profiles. Supply an empty allergens array if needed.
 
 ```sh
-curl -sS http://127.0.0.1:3000/api/eval/token \
+curl -fsS http://127.0.0.1:3000/api/eval/token \
   -H 'Content-Type: application/json' \
-  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' | node -e 'const r=JSON.parse(require("node:fs").readFileSync(0,"utf8")); require("node:assert/strict").deepEqual(Object.keys(r),["token"]); console.log("Token received")'
 ```
 
-The only response field on success is `{"token":"..."}`. Configure a Streamable HTTP client with `http://127.0.0.1:3000/mcp` and `Authorization: Bearer <token>`. Initialize and call `tools/list`. Tokens expire after 24 hours. Invalid profiles return 400 and invalid bearer tokens return 401. See [shared schemas](packages/shared/src/index.ts) for inputs and successful output shapes.
+The example suppresses the credential. The only response field on success is `{"token":"..."}`. Configure a Streamable HTTP client with `http://127.0.0.1:3000/mcp` and `Authorization: Bearer <token>`. Initialize and call `tools/list`. Tokens expire after 24 hours. Invalid profiles return 400 and invalid bearer tokens return 401. See [shared schemas](packages/shared/src/index.ts) for inputs and successful output shapes.
 
 ## Connect an MCP client
 

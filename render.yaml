@@ -2,6 +2,7 @@
 services:
   - type: web
     name: twiggy-genie
+    branch: main
     runtime: node
     region: singapore
     plan: starter
@@ -27,5 +28,13 @@ services:
         value: groq
       - key: GENIE_MODEL
         value: openai/gpt-oss-120b
+      - key: ORDER_STEP_MS
+        value: "30000"
+      - key: MCP_TIMEOUT_MS
+        value: "15000"
+      - key: GENIE_TIMEOUT_MS
+        value: "45000"
+      - key: GENIE_MAX_STEPS
+        value: "10"
       - key: GROQ_API_KEY
         sync: false
