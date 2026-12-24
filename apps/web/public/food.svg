@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<title>Twiggy Genie · Nine illustrated dishes</title>
+<defs>
+  <linearGradient id="sauce" x2=".3" y2="1"><stop stop-color="#ff9424"/><stop offset="1" stop-color="#cb3d0f"/></linearGradient>
+  <linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#ffe596"/><stop offset=".6" stop-color="#ffb034"/><stop offset="1" stop-color="#b45418"/></linearGradient>
+  <linearGradient id="glaze" x2="1" y2="1"><stop stop-color="#306958"/><stop offset="1" stop-color="#103e37"/></linearGradient>
+  <pattern id="grain" width="19" height="16" patternUnits="userSpaceOnUse" stroke-linecap="round" stroke-width="2">
+    <rect width="19" height="16" fill="#ffd265"/>
+    <path stroke="#fff4ca" d="M3 3l5 2m4 7l2 -5M4 14l3 -3"/>
+    <path stroke="#ed8d1b" d="M2 7l1 3m9 -8l5 2m0 7l-1 3"/>
+  </pattern>
+  <g id="leaf"><path fill="#1c7043" d="M0 0Q-16 -14 -5 -27Q9 -19 0 0"/><path fill="#64a935" d="M0 0Q1 -20 16 -18Q16 -6 0 0"/><path stroke="#d4e457" stroke-width="1" d="M0 0l-5 -19M0 0l11 -13"/></g>
+  <g id="plate">
+    <circle cy="6" r="84" fill="#86401e" opacity=".17"/>
+    <circle r="84" fill="#fffef1"/>
+    <circle r="77" fill="none" stroke="#f3c488" stroke-dasharray="1 5" stroke-width="3"/>
+    <circle r="69" fill="#faeed7" stroke="#eacea7" stroke-width="1.5"/>
+  </g>
+  <g id="bowl"><circle cy="6" r="84" fill="#86401e" opacity=".18"/><circle r="84" fill="url(#glaze)"/><circle r="79" fill="none" stroke="#ffd280" stroke-width="2"/><circle r="74" fill="#122f29"/></g>
+  <g id="cube"><rect x="-12" y="-10" width="25" height="24" rx="4" fill="#b7470d"/><rect x="-12" y="-13" width="24" height="22" rx="3" fill="#ffe0a1" stroke="#ffae4f" stroke-width="2"/><path stroke="#dc772a" stroke-width="2" stroke-linecap="round" d="M-8 -8h7m-7 3h3M8 3v2"/></g>
+  <g id="paneer">
+    <use href="#bowl"/><circle r="72" fill="url(#sauce)"/>
+    <path fill="none" stroke="#ffdc9f" stroke-width="3.5" stroke-linecap="round" d="M56 -22C29 -78 -51 -57 -56 -7S36 62 45 9S-45 -24 -23 8Q-16 22 8 14"/>
+    <use href="#cube" transform="translate(-22 -39) rotate(29)"/><use href="#cube" transform="translate(16 -41) rotate(-17)"/>
+    <use href="#cube" transform="translate(43 -9) rotate(29)"/><use href="#cube" transform="translate(-48 -2) rotate(-9)"/>
+    <use href="#cube" transform="translate(-22 34) rotate(31)"/><use href="#cube" transform="translate(25 36) rotate(-13)"/>
+    <use href="#cube" transform="translate(0 -3) rotate(13)"/>
+    <use href="#leaf" transform="translate(9 15) rotate(33)"/><use href="#leaf" transform="translate(-22 -1) rotate(-55) scale(.72)"/>
+    <g fill="#9b1e10"><circle cx="-41" cy="20" r="3"/><circle cx="4" cy="54" r="2"/><circle cx="46" cy="-32" r="3"/></g>
+  </g>
+  <g id="cashew"><path fill="none" d="M-6 0C-4 -13 10 -6 5 2" stroke="#af5b21" stroke-width="7" stroke-linecap="round"/><path fill="none" d="M-6 -2C-4 -15 10 -8 5 0" stroke="#fff0b2" stroke-width="6" stroke-linecap="round"/></g>
+  <g id="rice">
+    <use href="#bowl"/><circle r="72" fill="url(#grain)"/>
+    <path fill="none" stroke="#9d4b19" stroke-width="3" stroke-linecap="round" d="M-39 8q-7 -8 0 -16m60 -20q5 -8 15 -2M-7 39q14 8 24 -3M33 17q8 -1 12 8M-23 -42q8 10 20 4"/>
+    <use href="#cashew" transform="translate(-43 -20) rotate(69)"/><use href="#cashew" transform="translate(19 16) rotate(130)"/><use href="#cashew" transform="translate(-25 43) rotate(-40)"/><use href="#cashew" transform="translate(6 -48)"/>
+    <use href="#leaf" transform="translate(-10 19) rotate(22)"/><use href="#leaf" transform="translate(-10 17) rotate(-70) scale(.8)"/><use href="#leaf" transform="translate(38 -6) rotate(15) scale(.7)"/>
+  </g>
+  <g id="raita"><use href="#bowl"/><circle r="71" fill="#fffcde"/><g fill="#8abb60"><rect x="33" y="-20" width="15" height="16"/><rect x="-44" y="12" width="16" height="15"/><rect x="5" y="38" width="15" height="11"/></g><path stroke="#df7560" stroke-width="7" d="M-40 -28l11 6m48 36l10 9m-5 -67l-9 -5"/><use href="#leaf" transform="translate(-7 10) scale(1.25)"/></g>
+<g id="dosa"><use href="#plate"/><use href="#raita" transform="translate(-35 -32) scale(.26)"/><use href="#paneer" transform="translate(13 -41) scale(.26)"/><g transform="rotate(-30)"><rect x="-73" y="-15" width="140" height="50" rx="13" fill="url(#gold)" stroke="#aa501e" stroke-width="2"/><ellipse cx="65" cy="10" rx="9" ry="24" fill="#91391c" stroke="#ffcc54" stroke-width="3"/><path d="M-55 -6h93" stroke="#fff4ae" stroke-width="4"/></g></g>
+<g id="noodles"><use href="#bowl"/><circle r="71" fill="#c65015"/><path transform="rotate(0)" fill="none" stroke="#ffec99" stroke-width="5" stroke-linecap="round" d="M-42 -12Q-73 -35 -33 -49C24 -75 66 -5 14 -27S-27 -11 20 2"/>
+<path transform="rotate(40)" fill="none" stroke="#ffc447" stroke-width="5" stroke-linecap="round" d="M-42 -12Q-73 -35 -33 -49C24 -75 66 -5 14 -27S-27 -11 20 2"/>
+<path transform="rotate(80)" fill="none" stroke="#ffec99" stroke-width="5" stroke-linecap="round" d="M-42 -12Q-73 -35 -33 -49C24 -75 66 -5 14 -27S-27 -11 20 2"/>
+<path transform="rotate(120)" fill="none" stroke="#ffc447" stroke-width="5" stroke-linecap="round" d="M-42 -12Q-73 -35 -33 -49C24 -75 66 -5 14 -27S-27 -11 20 2"/>
+<path transform="rotate(160)" fill="none" stroke="#ffec99" stroke-width="5" stroke-linecap="round" d="M-42 -12Q-73 -35 -33 -49C24 -75 66 -5 14 -27S-27 -11 20 2"/>
+<path transform="rotate(200)" fill="none" stroke="#ffc447" stroke-width="5" stroke-linecap="round" d="M-42 -12Q-73 -35 -33 -49C24 -75 66 -5 14 -27S-27 -11 20 2"/>
+<path transform="rotate(240)" fill="none" stroke="#ffec99" stroke-width="5" stroke-linecap="round" d="M-42 -12Q-73 -35 -33 -49C24 -75 66 -5 14 -27S-27 -11 20 2"/>
+<path transform="rotate(280)" fill="none" stroke="#ffc447" stroke-width="5" stroke-linecap="round" d="M-42 -12Q-73 -35 -33 -49C24 -75 66 -5 14 -27S-27 -11 20 2"/>
+<path transform="rotate(320)" fill="none" stroke="#ffec99" stroke-width="5" stroke-linecap="round" d="M-42 -12Q-73 -35 -33 -49C24 -75 66 -5 14 -27S-27 -11 20 2"/><use href="#leaf" transform="translate(5 10) rotate(44)"/></g>
+<g id="pizza"><use href="#plate"/><circle r="69" fill="#fbcd58" stroke="#c46920" stroke-width="10"/><g transform="rotate(0)"><path stroke="#e78621" stroke-width="3" d="M0 0v-65"/><circle cx="20" cy="-39" r="11" fill="#df3815"/><use href="#leaf" transform="translate(12 -14) scale(.5)"/></g>
+<g transform="rotate(60)"><path stroke="#e78621" stroke-width="3" d="M0 0v-65"/><circle cx="20" cy="-39" r="11" fill="#df3815"/><use href="#leaf" transform="translate(12 -14) scale(.5)"/></g>
+<g transform="rotate(120)"><path stroke="#e78621" stroke-width="3" d="M0 0v-65"/><circle cx="20" cy="-39" r="11" fill="#df3815"/><use href="#leaf" transform="translate(12 -14) scale(.5)"/></g>
+<g transform="rotate(180)"><path stroke="#e78621" stroke-width="3" d="M0 0v-65"/><circle cx="20" cy="-39" r="11" fill="#df3815"/><use href="#leaf" transform="translate(12 -14) scale(.5)"/></g>
+<g transform="rotate(240)"><path stroke="#e78621" stroke-width="3" d="M0 0v-65"/><circle cx="20" cy="-39" r="11" fill="#df3815"/><use href="#leaf" transform="translate(12 -14) scale(.5)"/></g>
+<g transform="rotate(300)"><path stroke="#e78621" stroke-width="3" d="M0 0v-65"/><circle cx="20" cy="-39" r="11" fill="#df3815"/><use href="#leaf" transform="translate(12 -14) scale(.5)"/></g></g>
+<g id="samosa"><use href="#plate"/><path d="M-45 5Q-50 -35 -8 -62L44 3ZM-59 37Q-54 9 -32 -15L19 53ZM-5 41Q-6 17 33 -17L62 28Z" fill="url(#gold)" stroke="#aa581c" stroke-width="3"/><use href="#leaf" transform="translate(-36 49)"/></g>
+<g id="sweet"><use href="#plate"/><g transform="translate(0 0)"><circle r="23" fill="#74250a"/><circle cy="-3" r="20" fill="#ae380e"/><use href="#cashew" transform="rotate(-16)"/></g><g transform="translate(40 25)"><circle r="23" fill="#74250a"/><circle cy="-3" r="20" fill="#ae380e"/><use href="#cashew" transform="rotate(-16)"/></g><g transform="translate(-40 25)"><circle r="23" fill="#74250a"/><circle cy="-3" r="20" fill="#ae380e"/><use href="#cashew" transform="rotate(-16)"/></g><g transform="translate(40 -25)"><circle r="23" fill="#74250a"/><circle cy="-3" r="20" fill="#ae380e"/><use href="#cashew" transform="rotate(-16)"/></g><g transform="translate(-40 -25)"><circle r="23" fill="#74250a"/><circle cy="-3" r="20" fill="#ae380e"/><use href="#cashew" transform="rotate(-16)"/></g><g transform="translate(0 48)"><circle r="23" fill="#74250a"/><circle cy="-3" r="20" fill="#ae380e"/><use href="#cashew" transform="rotate(-16)"/></g><g transform="translate(0 -48)"><circle r="23" fill="#74250a"/><circle cy="-3" r="20" fill="#ae380e"/><use href="#cashew" transform="rotate(-16)"/></g></g>
+<g id="burger"><use href="#plate"/><rect width="120" height="52" x="-60" y="4" rx="21" fill="url(#gold)"/><rect x="-64" y="-7" width="128" height="36" rx="14" fill="#7c3012"/><path d="M-66 -12L-20 21L10 0L59 12V-20Z" fill="#ffbb12"/><path stroke="#589a30" stroke-width="12" d="M-65 -8q14 -14 30 0t30 0t30 0t40 0"/><path fill="url(#gold)" d="M-61 -16C-57 -79 54 -79 61 -16Z"/><path stroke="#fffbd7" stroke-width="4" d="M-21 -36l6 2m6 -13l6 3m17 6l6 -3m12 7l5 3"/></g>
+<g id="momo"><use href="#bowl"/><g transform="rotate(0) translate(0 -45)"><circle r="21" fill="#fff5d7"/><path stroke="#eabe80" stroke-width="3" d="M0 0l6 15M0 0l-8 13M0 0l-15 -4M0 0l-3 -15M0 0l13 -5"/></g><g transform="rotate(60) translate(0 -45)"><circle r="21" fill="#fff5d7"/><path stroke="#eabe80" stroke-width="3" d="M0 0l6 15M0 0l-8 13M0 0l-15 -4M0 0l-3 -15M0 0l13 -5"/></g><g transform="rotate(120) translate(0 -45)"><circle r="21" fill="#fff5d7"/><path stroke="#eabe80" stroke-width="3" d="M0 0l6 15M0 0l-8 13M0 0l-15 -4M0 0l-3 -15M0 0l13 -5"/></g><g transform="rotate(180) translate(0 -45)"><circle r="21" fill="#fff5d7"/><path stroke="#eabe80" stroke-width="3" d="M0 0l6 15M0 0l-8 13M0 0l-15 -4M0 0l-3 -15M0 0l13 -5"/></g><g transform="rotate(240) translate(0 -45)"><circle r="21" fill="#fff5d7"/><path stroke="#eabe80" stroke-width="3" d="M0 0l6 15M0 0l-8 13M0 0l-15 -4M0 0l-3 -15M0 0l13 -5"/></g><g transform="rotate(300) translate(0 -45)"><circle r="21" fill="#fff5d7"/><path stroke="#eabe80" stroke-width="3" d="M0 0l6 15M0 0l-8 13M0 0l-15 -4M0 0l-3 -15M0 0l13 -5"/></g><circle r="18" fill="#e04812"/></g>
+</defs>
+<g transform="translate(100 100)"><rect x="-100" y="-100" width="200" height="200" fill="#f7ae63"/><use href="#dosa"/></g>
+<g transform="translate(300 100)"><rect x="-100" y="-100" width="200" height="200" fill="#ffe4ac"/><use href="#paneer"/></g>
+<g transform="translate(500 100)"><rect x="-100" y="-100" width="200" height="200" fill="#96c0a2"/><use href="#noodles"/></g>
+<g transform="translate(100 300)"><rect x="-100" y="-100" width="200" height="200" fill="#a0c7bb"/><use href="#pizza"/></g>
+<g transform="translate(300 300)"><rect x="-100" y="-100" width="200" height="200" fill="#ffb169"/><use href="#rice"/></g>
+<g transform="translate(500 300)"><rect x="-100" y="-100" width="200" height="200" fill="#fbc8aa"/><use href="#samosa"/></g>
+<g transform="translate(100 500)"><rect x="-100" y="-100" width="200" height="200" fill="#fdd49a"/><use href="#sweet"/></g>
+<g transform="translate(300 500)"><rect x="-100" y="-100" width="200" height="200" fill="#97c2af"/><use href="#burger"/></g>
+<g transform="translate(500 500)"><rect x="-100" y="-100" width="200" height="200" fill="#fcad70"/><use href="#momo"/></g>
+</svg>

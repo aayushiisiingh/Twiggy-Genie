@@ -1,0 +1,53 @@
+{
+  "name": "twiggy-genie",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "typecheck": "tsc --noEmit && npm run typecheck -w @twiggy/web",
+    "test": "node --conditions=development --import tsx --test apps/api/test/*.test.ts",
+    "analyze": "node --conditions=development --import tsx apps/api/src/analyze.ts",
+    "seed": "node --conditions=development --import tsx apps/api/src/seed.ts",
+    "dev": "concurrently -k 'node --conditions=development --import tsx --watch apps/api/src/server.ts' 'npm run dev -w @twiggy/web'",
+    "start": "node apps/api/dist/server.js",
+    "seed:verify": "node --import tsx apps/api/test/verify-seed.ts",
+    "lint": "eslint apps packages evals scripts",
+    "test:browser": "node --conditions=development --import tsx apps/web/smoke.mjs",
+    "mcp:verify": "node --conditions=development --import tsx apps/api/test/verify-mcp.ts",
+    "genie:live": "node --conditions=development --import tsx apps/api/test/live-genie.ts",
+    "eval:live": "node --conditions=development --import tsx evals/runner.ts",
+    "eval:report": "node --conditions=development --import tsx evals/report.ts",
+    "eval:adversarial": "node --conditions=development --import tsx evals/adversarial.ts",
+    "eval:multi": "node --conditions=development --import tsx evals/multi.ts",
+    "eval:languages": "node --conditions=development --import tsx evals/languages.ts",
+    "test:voice": "npm run build -w @twiggy/web && node --conditions=development --import tsx apps/web/voice-smoke.mjs",
+    "test:production": "npm run build && node --import tsx apps/api/test/production.mjs",
+    "data:fetch": "node --use-system-ca scripts/dataset.mjs",
+    "data:verify": "node scripts/dataset.mjs --verify",
+    "seed:production": "npm run data:verify && node apps/api/dist/seed.js --production",
+    "verify:https": "node --import tsx scripts/verify-https.mjs",
+    "scan:secrets": "node --env-file-if-exists=.env scripts/scan.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24",
+    "concurrently": "^9",
+    "eslint": "^10.17.0",
+    "mongodb-memory-server-core": "^12.1.0",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3",
+    "tsx": "^4",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.77.0"
+  },
+  "dependencies": {
+    "fflate": "0.8.4"
+  }
+}

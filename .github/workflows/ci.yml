@@ -1,0 +1,28 @@
+name: Twiggy Genie
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run data:fetch
+      - run: docker compose config -q
+      - run: npm run analyze
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run seed:verify
+      - run: npm run build
+      - run: npm run scan:secrets
+      - run: npm audit --audit-level=high

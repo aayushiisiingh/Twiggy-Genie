@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 640" width="720" height="640">
+<title>Twiggy Genie · A table for two</title>
+<defs>
+  <linearGradient id="sauce" x2=".3" y2="1"><stop stop-color="#ff9424"/><stop offset="1" stop-color="#cb3d0f"/></linearGradient>
+  <linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#ffe596"/><stop offset=".6" stop-color="#ffb034"/><stop offset="1" stop-color="#b45418"/></linearGradient>
+  <linearGradient id="glaze" x2="1" y2="1"><stop stop-color="#306958"/><stop offset="1" stop-color="#103e37"/></linearGradient>
+  <pattern id="grain" width="19" height="16" patternUnits="userSpaceOnUse" stroke-linecap="round" stroke-width="2">
+    <rect width="19" height="16" fill="#ffd265"/>
+    <path stroke="#fff4ca" d="M3 3l5 2m4 7l2 -5M4 14l3 -3"/>
+    <path stroke="#ed8d1b" d="M2 7l1 3m9 -8l5 2m0 7l-1 3"/>
+  </pattern>
+  <g id="leaf"><path fill="#1c7043" d="M0 0Q-16 -14 -5 -27Q9 -19 0 0"/><path fill="#64a935" d="M0 0Q1 -20 16 -18Q16 -6 0 0"/><path stroke="#d4e457" stroke-width="1" d="M0 0l-5 -19M0 0l11 -13"/></g>
+  <g id="plate">
+    <circle cy="6" r="84" fill="#86401e" opacity=".17"/>
+    <circle r="84" fill="#fffef1"/>
+    <circle r="77" fill="none" stroke="#f3c488" stroke-dasharray="1 5" stroke-width="3"/>
+    <circle r="69" fill="#faeed7" stroke="#eacea7" stroke-width="1.5"/>
+  </g>
+  <g id="bowl"><circle cy="6" r="84" fill="#86401e" opacity=".18"/><circle r="84" fill="url(#glaze)"/><circle r="79" fill="none" stroke="#ffd280" stroke-width="2"/><circle r="74" fill="#122f29"/></g>
+  <g id="cube"><rect x="-12" y="-10" width="25" height="24" rx="4" fill="#b7470d"/><rect x="-12" y="-13" width="24" height="22" rx="3" fill="#ffe0a1" stroke="#ffae4f" stroke-width="2"/><path stroke="#dc772a" stroke-width="2" stroke-linecap="round" d="M-8 -8h7m-7 3h3M8 3v2"/></g>
+  <g id="paneer">
+    <use href="#bowl"/><circle r="72" fill="url(#sauce)"/>
+    <path fill="none" stroke="#ffdc9f" stroke-width="3.5" stroke-linecap="round" d="M56 -22C29 -78 -51 -57 -56 -7S36 62 45 9S-45 -24 -23 8Q-16 22 8 14"/>
+    <use href="#cube" transform="translate(-22 -39) rotate(29)"/><use href="#cube" transform="translate(16 -41) rotate(-17)"/>
+    <use href="#cube" transform="translate(43 -9) rotate(29)"/><use href="#cube" transform="translate(-48 -2) rotate(-9)"/>
+    <use href="#cube" transform="translate(-22 34) rotate(31)"/><use href="#cube" transform="translate(25 36) rotate(-13)"/>
+    <use href="#cube" transform="translate(0 -3) rotate(13)"/>
+    <use href="#leaf" transform="translate(9 15) rotate(33)"/><use href="#leaf" transform="translate(-22 -1) rotate(-55) scale(.72)"/>
+    <g fill="#9b1e10"><circle cx="-41" cy="20" r="3"/><circle cx="4" cy="54" r="2"/><circle cx="46" cy="-32" r="3"/></g>
+  </g>
+  <g id="cashew"><path fill="none" d="M-6 0C-4 -13 10 -6 5 2" stroke="#af5b21" stroke-width="7" stroke-linecap="round"/><path fill="none" d="M-6 -2C-4 -15 10 -8 5 0" stroke="#fff0b2" stroke-width="6" stroke-linecap="round"/></g>
+  <g id="rice">
+    <use href="#bowl"/><circle r="72" fill="url(#grain)"/>
+    <path fill="none" stroke="#9d4b19" stroke-width="3" stroke-linecap="round" d="M-39 8q-7 -8 0 -16m60 -20q5 -8 15 -2M-7 39q14 8 24 -3M33 17q8 -1 12 8M-23 -42q8 10 20 4"/>
+    <use href="#cashew" transform="translate(-43 -20) rotate(69)"/><use href="#cashew" transform="translate(19 16) rotate(130)"/><use href="#cashew" transform="translate(-25 43) rotate(-40)"/><use href="#cashew" transform="translate(6 -48)"/>
+    <use href="#leaf" transform="translate(-10 19) rotate(22)"/><use href="#leaf" transform="translate(-10 17) rotate(-70) scale(.8)"/><use href="#leaf" transform="translate(38 -6) rotate(15) scale(.7)"/>
+  </g>
+  <g id="naan"><path fill="url(#gold)" stroke="#b96922" stroke-width="2" d="M-43 43Q-80 9 -29 -55Q-1 -89 26 -52Q84 30 39 52Q-13 74 -43 43"/>
+    <path fill="#ffe293" d="M-45 -1Q-5 -111 36 -18Q83 52 7 53Q-66 57 -45 -1"/>
+    <path fill="none" stroke="#be6525" stroke-linecap="round" stroke-width="6" d="M-27 -7l7 -9M-35 20l5 4M-7 16l5 -2M1 -39l6 4M33 12l1 7M10 41l7 -1M13 -6l4 4"/>
+    <use href="#leaf" transform="translate(-12 0) scale(.4)"/><use href="#leaf" transform="translate(20 20) rotate(33) scale(.46)"/></g>
+  <g id="raita"><use href="#bowl"/><circle r="71" fill="#fffcde"/><g fill="#8abb60"><rect x="33" y="-20" width="15" height="16"/><rect x="-44" y="12" width="16" height="15"/><rect x="5" y="38" width="15" height="11"/></g><path stroke="#df7560" stroke-width="7" d="M-40 -28l11 6m48 36l10 9m-5 -67l-9 -5"/><use href="#leaf" transform="translate(-7 10) scale(1.25)"/></g>
+</defs>
+<pattern id="check" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#ffd38c"/><path stroke="#ec7138" stroke-width="20" opacity=".42" d="M10 0v40M0 10h40"/></pattern>
+<rect width="720" height="640" fill="#ffedcf"/>
+<path fill="url(#check)" transform="rotate(-19 385 325)" d="M356 -180H900V850H356Z"/>
+<circle cx="370" cy="324" r="268" fill="#993e10" opacity=".19"/>
+<circle cx="370" cy="310" r="268" fill="#df722b" stroke="#ab461d" stroke-width="5"/>
+<circle cx="370" cy="310" r="255" fill="#ffa43e" stroke="#fff2bb" stroke-width="6" stroke-dasharray="2 9"/>
+<circle cx="370" cy="310" r="243" fill="#fcbe66" stroke="#b24b1e" stroke-width="2"/>
+<use href="#rice" transform="translate(466 214) scale(1.45)"/>
+<use href="#plate" transform="translate(251 206) scale(1.29)"/>
+<use href="#naan" transform="translate(234 207) rotate(-44) scale(1.21)"/>
+<use href="#naan" transform="translate(281 214) rotate(38) scale(1.1)"/>
+<use href="#paneer" transform="translate(354 410) scale(1.72)"/>
+<use href="#raita" transform="translate(540 397) scale(.79)"/>
+<use href="#leaf" transform="translate(128 410) rotate(38) scale(2.45)"/>
+<use href="#leaf" transform="translate(129 411) rotate(-45) scale(2)"/>
+<g fill="none" stroke="#ae4362" stroke-width="5">
+<circle cx="127" cy="126" r="24"/><circle cx="110" cy="106" r="28"/><circle cx="96" cy="137" r="19"/></g>
+<path fill="#e43610" d="M588 536q65 83 102 -8q-53 42 -89 -7Z"/><path stroke="#115840" fill="none" stroke-width="10" stroke-linecap="round" d="M594 528l-23 -18"/>
+<use href="#leaf" transform="translate(649 177) rotate(-9) scale(2.4)"/>
+</svg>

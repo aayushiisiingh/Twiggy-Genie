@@ -1,0 +1,80 @@
+# Deploy Twiggy Genie on Render with MongoDB Atlas
+
+**Prepared only.** No service, subscription, database, public repository or deployment was created. The [Blueprint](render.yaml) proposes **one paid Starter web service in Singapore**. Applying it can start a deployment and incur charges. Review the plan, data region and price and obtain approval first. Automatic Git-triggered deploys are disabled. The pre-deploy step requires an eligible paid service per the [Render Blueprint reference](https://render.com/docs/blueprint-spec).
+
+## 1. Before publishing
+
+- Complete [P0 gates](RELEASE-BLOCKERS.md). Confirm the official brief unlock time, eligibility and deadline. Revoke the previously shared Groq key, review usage, verify revocation and use a new server-side key. Do not put credentials in Git, CLI arguments, screenshots, build logs, URLs or Vite variables.
+- Use the repository root as the work directory. Use Node 24, npm 11 and the committed lockfile. Reproduce the build below in a fresh checkout. Review the actual staged files, run `npm run scan:secrets` and check `git ls-files data docs/screenshots .local-assets evals/results`. Only evals/results/.gitkeep should appear. Confirm `git check-ignore .env` succeeds. Do not distribute a zip of the working directory or the local .git directory.
+- Original challenge files and raw reports are excluded. The build fetches the [official ZIP](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip) for private processing. [Dataset instructions](DATASET.md) include offline acquisition and pinned checksums. Never publish the backend build directory as a static website. Serve only apps/web/dist. Keep [asset notices](ASSETS.md) in the build.
+
+## 2. Prepare MongoDB Atlas
+
+1. Use a separate project and database for staging. Choose a transaction-capable replica set or cluster near the service. Use an approved region, monitoring, backups and a tested restore. Do not point local smoke tests at Atlas.
+2. Create a dedicated [Atlas database user](https://www.mongodb.com/docs/atlas/security-add-mongodb-users/) with readWrite on the intended database only, for example twiggy_genie. The API and seed need collection and index creation, catalogue upserts and transactions. Avoid project-wide admin credentials.
+3. In the [Atlas access list](https://www.mongodb.com/docs/atlas/connect-to-database-deployment/) add only the service's [Render outbound ranges](https://render.com/docs/outbound-ip-addresses) from its Connect panel or use approved private networking. Shared ranges require strong database credentials. Never open all IPs. If the first deploy starts before ranges are available, let the seed fail closed, configure access and manually retry after checking the target.
+4. Copy the Node driver SRV URI from Connect → Drivers. Insert the database name before the query string. URL-encode the generated username and password components, keep TLS verification enabled and use retryable writes and majority acknowledgement. Store the complete URI as MONGODB_URI in Render secrets only. Do not use the development localhost URI or directConnection option. Back up the intended database before reseeding.
+5. Confirm the target database and backup restore procedure. Seed output should verify 120 restaurants and 3,000 dishes. A repeat on unchanged data must report zero written. Unexpected extra records fail verification. The seed preserves existing accounts and orders.
+
+## 3. Configure the single service
+
+After authorization, create a Blueprint from the eligible GitHub repository and review render.yaml. Use the root directory, one persistent Node web instance and /ready as the health check. Keep the simulator running. The API serves the compiled frontend and all endpoints under one origin. Genie connects to its own process at 127.0.0.1 on the actual listening port. No separate static service or CORS setup is needed.
+
+| Variable | Required value |
+|---|---|
+| NODE_VERSION and NODE_ENV | 24 and production. See [Node version selection](https://render.com/docs/node-version). |
+| BIND_HOST and PORT | 0.0.0.0 and Render's injected PORT. [Render port binding](https://render.com/docs/web-services). Local default is 127.0.0.1. |
+| WEB_ORIGIN | Exact public HTTPS origin, no path or trailing slash. On Render the default is [RENDER_EXTERNAL_URL](https://render.com/docs/environment-variables) when RENDER=true. For a custom domain set WEB_ORIGIN explicitly and use it consistently. |
+| TRUST_PROXY_HOPS | Blueprint assumes one trusted immediate proxy. Verify that it appends or overwrites the real client IP at that depth on every ingress path, including private networking. Restrict direct access. Adjust for the actual [Express proxy topology](https://expressjs.com/en/guide/behind-proxies.html). Direct local default is 0. Never trust arbitrary forwarded headers. |
+| MONGODB_URI and GROQ_API_KEY | Enter in the dashboard when prompted by sync=false. Use the rotated key and verify spending and quota alerts. Update secrets through the dashboard on rotation. |
+| GENIE_PROVIDER and GENIE_MODEL | groq and openai/gpt-oss-120b. |
+| Timing and cost | Defaults are 30,000 ms order steps, 15,000 ms MCP timeout, 45,000 ms Genie timeout and 10 steps. Review optional rate and timing variables in [.env.example](.env.example). |
+
+Keep process-local delegation and rate limiting on one instance. Test real client attribution with multiple source addresses before opening traffic. Protect eval account creation from abuse without a human login, additional body field or custom header. Keep /api/eval/token and /mcp reachable by approved evaluators. Do not log authorization, cookies, request bodies or confirmation IDs.
+
+## 4. Exact commands
+
+Run these stages from the root. Render executes the first on build, the second before each deployment and the third as the long-running process.
+
+**Build**
+```sh
+npm ci --include=dev && npm run data:fetch && npm run analyze && npm run build
+```
+
+**Production seed** with explicit MONGODB_URI and NODE_ENV=production
+
+```sh
+npm run seed:production
+```
+
+This verifies file checksums, runs the compiled seed, checks for a writable transaction-capable server and verifies the database readback. Do not seed during a pull-request build. A failed pre-deploy must stop the rollout.
+
+**Start**
+```sh
+npm start
+```
+
+The runtime needs workspace packages, native Argon2, apps/api/dist and apps/web/dist. Do not run Vite in production. GET /health reports liveness. GET /ready checks the MongoDB connection and ping. It does not check provider quota, worker lag or catalogue counts.
+
+## 5. Verify an authorized staging deployment
+
+Use a separate operator checkout with npm ci --include=dev and npm run build complete. Replace the example origin with the actual authorized HTTPS origin. The check validates TLS certificates, rejects redirects, checks UI, health, readiness, unauthenticated MCP rejection, exact fresh evaluator tokens across all diets, independent carts, SDK discovery, R001, D0001, ₹343 and preview. It persists six synthetic accounts per invocation and test cart state. Tokens are never printed.
+
+```sh
+npm run verify:https -- --base=https://your-host.example
+```
+
+Use a **lowercase actual hostname**. The default stops at preview. Only on a simulated test service, after approving the fixed single-item fixture, run the full eight-tool check. This attempts placement, tracking and cancellation and leaves test records.
+
+```sh
+npm run verify:https -- --base=https://your-host.example --approve-simulation
+npm run mcp:verify -- --base=https://your-host.example --inspector
+```
+
+If a write times out, reconcile by account and order before retry. Test high-value double acknowledgement and rejection of expired, replayed and foreign confirmations separately. The [tool contracts](README.md#tool-contracts) explain exact inputs and error handling.
+
+Use a real browser to verify secure cookies, signup, logout, profile isolation, NDJSON tool progress, cart synchronization, all five order stages and reconnects through the actual edge. Preserve authorization, MCP version and Origin headers. Disable mutation retries, caching and stream buffering. Allow idle time above the 12-second SSE heartbeat and requests longer than the Genie deadline. Monitor overdue transitions, disconnects, error rates, resource use and provider limits. Voice input is experimental and optional.
+
+## 6. Rollback and release evidence
+
+Record the successful revision, build logs without secrets, seed counts, separate evaluation results and client checks. If the rollout fails, stop new writes when needed, restore the last tested compatible application revision and verify /ready and the evaluator flow again. An application rollback does not undo database changes. Reconcile orders and use a tested backup only with explicit approval. Define retention and cleanup for synthetic accounts, confirmations, orders and chat. Obtain separate authorization before publishing or submitting.

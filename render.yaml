@@ -1,0 +1,31 @@
+# Plan selection is a deployment proposal only. Applying this Blueprint incurs charges.
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: node
+    region: singapore
+    plan: starter
+    numInstances: 1
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev && npm run data:fetch && npm run analyze && npm run build
+    preDeployCommand: npm run seed:production
+    startCommand: npm start
+    healthCheckPath: /ready
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: BIND_HOST
+        value: "0.0.0.0"
+      # Confirm the edge appends the real client IP at exactly this depth.
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: MONGODB_URI
+        sync: false
+      - key: GENIE_PROVIDER
+        value: groq
+      - key: GENIE_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_API_KEY
+        sync: false

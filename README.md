@@ -1,0 +1,458 @@
+# Twiggy Genie
+
+Phase 8 of the India AI Open Round 2 build. The authenticated REST API supports discovery, carts, transactional checkout and simulated order tracking. The web app manages accounts and streams Genie conversations through the authenticated API. The stateless Streamable HTTP endpoint executes all eight MCP tools through the same services. No real food or payments are involved.
+
+**Release on hold** — [Deployment guide](DEPLOYMENT.md) · [Asset register](ASSETS.md) · [Dataset acquisition](DATASET.md). See the [independent compliance matrix](CHALLENGE-COMPLIANCE.md), [fresh evaluation](#independent-release-audit--24-december-2026) and [release blockers](RELEASE-BLOCKERS.md). The local production smoke passed. Native dictation is experimental and optional. No deployment or submission has been made.
+
+## Local setup
+
+Use Node.js 24, npm 11 and Docker Compose v2. Run from the repository root.
+
+```sh
+npm ci
+npm run data:fetch
+cp .env.example .env
+docker compose up -d --wait
+npm run analyze
+npm run seed
+npm run dev
+```
+
+Open the Vite URL printed in the terminal (normally http://localhost:5173). The account page includes a system status panel that checks API liveness and database readiness via Vite's proxy. The API binds to 127.0.0.1 on PORT (default 3000). GET /health returns 200. GET /ready pings MongoDB and returns 503 on failure. Use `docker compose down` to stop MongoDB while keeping the named volume.
+
+Compose initializes a single-member replica set called rs0. Existing local installs should update MONGODB_URI from .env.example and recreate the service with docker compose up -d --wait. Keep the existing data volume. For external MongoDB use a replica set or transaction-capable cluster. Standalone MongoDB cannot run cart writes or checkout. The seed updates changed catalog rows by original ID and verifies all fields. Extra catalog records cause verification to fail and are never deleted. The seed leaves user collections alone. Keep MongoDB private. The evaluator route remains enabled and requires no human session.
+
+## Using Twiggy
+
+The public page introduces Genie and the six supported cities. A request or example on this page opens signup with a draft. Sign in or complete the profile, then check the text before sending. All food illustrations are original SVG artwork. Prices, dietary metadata, availability and estimates come from the catalogue and commerce services.
+
+| Screen | Flow |
+| --- | --- |
+| Genie | Type or dictate a request, inspect collapsible tool activity and review the cart. A selection card describes the verified menu at the time of the message. |
+| Discover | Search by restaurant, cuisine or dish. Open a menu to add compatible dishes. Profile filters apply. One restaurant per cart. |
+| Cart | Use the side panel or mobile Cart button to edit quantities or remove items. Review the destination, charges, total, ETA and expiration before confirming. Editing invalidates the preview. |
+| Orders | Inspect order snapshots and simulated progress. Server-Sent Events (SSE) update active timelines in chat and history. Reconnects fetch persisted progress. No riders or GPS are tracked. |
+| Profile | Edit saved preferences and delivery details. Confirm restriction changes. Listed allergens cannot establish cross-contact safety. |
+| MCP | Generate or rotate the external bearer token, deliberately reveal or copy it, or revoke it. Copy the placeholder configuration and supply the secret privately. Follow the Inspector instructions below. |
+
+## Bonus features and Phase 8 audit
+
+### English, Hindi and Hinglish ordering
+
+Run `npm run eval:languages` with a configured model key. The live Groq test uses a fresh Bengaluru vegetarian profile with a ₹500 ceiling for each request. Each example asks for one dish and excludes peanuts. Only after verifying the item, outlet, profile, price, menu call, pending preview and zero existing orders does the test send the approval in a separate turn.
+
+| Language | Example | Separate approval |
+| --- | --- | --- |
+| English | Add one Mysore Masala Dosa from Chaat Hub 1, no peanuts | yes |
+| Hindi | चाट हब 1 से एक मैसूर मसाला डोसा कार्ट में डालो, मूंगफली नहीं | हाँ |
+| Hinglish | Bhai Chaat Hub 1 se ek Mysore Masala Dosa add karo, peanuts bilkul nahi | haan |
+
+On 24 December 2026 the initial Hindi attempt misread Mysore as Masoor. The Hinglish attempt included the greeting in the restaurant name. Both stopped without placing an order. Normalizing common Devanagari catalogue terms and numerals and removing a leading greeting resolved both. The live retest reached a ₹343 preview and one separately approved simulated order in each language. This is one scenario in three languages. Responses may use Romanized Hindi. Unknown terms can still require clarification. The historical Phase 7 results below are unchanged.
+
+### Voice and accessibility
+
+Choose English (India) or Hindi and press **Voice**. Allow microphone access only on a trusted origin. Stop recording, edit the transcript and press **Send**. Dictating yes alone never submits it. Sending a reviewed yes during pending checkout counts as an explicit approval. Above ₹2,000 a distinct second approval is still required. **Read aloud** is opt-in. **Mute** cancels speech.
+
+The browser supplies recognition and synthesis. Support, voices, permission prompts and language availability vary. Use localhost or HTTPS and type when unavailable. Twiggy does not store or upload audio. Your browser may process speech remotely. Submitted text follows the same persistence and model disclosure rules as typed messages. Use headphones for private playback.
+
+Keyboard focus is visible, dialogs use native modal focus and Escape, chat announces updates politely, and reduced motion is supported. The standard Chrome regression uses simulated speech APIs for permission denial, unfinished dictation and confirmation safety. The separate native check uses macOS, Chrome, a spoken fixture generated by the Rishi system voice and a disposable profile. Run it separately with port 5173 free. The optional `--local` flag requests an English (India) recognition pack for that temporary profile. The app itself only selects a local pack when the browser reports one installed. It displays a retry message when no transcript arrives. Test physical microphone and speaker quality and assistive technology on the target devices.
+
+**Voice audit result** — Chrome 159 on macOS emitted speech synthesis start and end events in both locale checks. Playback volume and physical speakers were outside the automated check. Native recognition detected the generated speech but delivered no transcript in English or Hindi. The English direct audio track check also returned no text. No spoken message was submitted and no order was placed. Use typed input for the demo until a target-device dictation check passes.
+
+```sh
+npm run test:browser
+npm run test:voice -- --local
+npm run test:voice -- --local --hindi
+npm run test:voice -- --local --track
+```
+
+The native checks exit unsuccessfully when a transcript is missing. They use generated audio and a temporary browser profile. The Hindi test uses the Lekha system voice. Direct track mode denies physical microphone permission. Browser start and end events alone cannot establish transcription accuracy.
+
+### How suggestions work
+
+**Order again** ranks dishes by frequency across your last 20 delivered orders. A separate cuisine suggestion uses your delivery history. Neither edits saved profile settings. Meal ideas use India time and compatible dishes with relevant names. Breakfast runs from 05:00, lunch from 11:00, evening snacks from 16:00 and dinner from 19:00 until 05:00. Sections may be empty. Choosing a suggestion rechecks eligibility and price and adds one serving to the cart. It never places an order.
+
+The integration tests exercise the exact start of every period and check that recommendations are open, local, vegetarian, peanut-free and within the test budget. This is a meal-name heuristic. It uses no weather feed.
+
+### Real-time tracking and preference memory
+
+After an approved checkout, follow the timeline in Genie or Orders. The signed-in browser opens `GET /api/orders/:id/events`. The server checks ownership, sends persisted progress, and closes the stream on delivery or cancellation. Reconnecting restores the latest snapshot. Tracking is simulated. Cancellation is available only while placed or accepted.
+
+Run `npm run test:production` to build the workspaces and run the compiled API with isolated MongoDB, secure cookie settings and a running simulator. One local run streamed PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED in 5.75 seconds at a 1.3-second test interval. The Dinner recommendation was Paneer Butter Masala. It appeared under **Order again** only after delivery. Choosing **Reorder** put one serving back into the cart and left the order count at one. Additional tests cover other accounts, cancellation, changed prices, closed restaurants, new allergies and lower budgets.
+
+## Run Genie locally
+
+After copying the example environment file, configure the ignored root `.env` before starting the API. Restart it after changes. Use a tool-calling model with the OpenAI Node SDK and one of these [Groq](https://console.groq.com/docs/openai) or [OpenRouter](https://openrouter.ai/docs/api/reference/overview) configurations.
+
+| GENIE_PROVIDER | GENIE_MODEL | Server variable |
+| --- | --- | --- |
+| groq (default) | openai/gpt-oss-120b | GROQ_API_KEY |
+| openrouter | meta-llama/llama-3.3-70b-instruct | OPENROUTER_API_KEY |
+
+Change both provider and model when switching from the example. Never use a VITE_ prefix or paste a key into chat. A missing key yields a configuration error on model requests. There is no automatic mock fallback.
+
+1. Start the seeded development stack above. Sign up with a delivery point in a dataset city, then use the **Genie** tab.
+2. Try “Find spicy vegetarian food under ₹300 in 30 minutes, no peanuts”. Check the tool trace and cart. Ask “Isko do kar do” to change one line to two. If the limit blocks it, an explicit “set budget to 500” can revise the temporary limit within the profile ceiling. This never edits your profile.
+3. Review the latest items, quantities, INR total, ETA and expiry. Send a separate “yes” or use the confirmation control. Above ₹2,000 acknowledge the amount again in a separate turn. A yes to a suggestion only prepares a preview. Ask “Where is my order?” or “cancel my order” for the latest applicable order.
+
+The model receives recent chat text, city, diet, exclusions, budget, cart and selected catalogue observations. Avoid private information in messages. Genie sends no session cookie or checkout secret to the provider. It uses the signed-in account through an internal MCP client. A separate external bearer is unnecessary. See [Genie architecture](ARCHITECTURE.md#genie-conversations) for approval, streaming, isolation and failure handling.
+
+### Limits and measurement
+
+`GENIE_TIMEOUT_MS=45000` sets the turn deadline. `GENIE_MAX_STEPS=10` bounds both model rounds and MCP calls, including cart refresh and preview. Retries are disabled. Set both `GENIE_INPUT_USD_PER_MILLION` and `GENIE_OUTPUT_USD_PER_MILLION` to the applicable model rates. Each reported completion estimates USD as (input tokens × input rate + output tokens × output rate) / 1,000,000. Missing rates yield null. Missing usage yields no measurement. This estimate excludes tiering, caching discounts and routing fees.
+
+- `npm test` and `npm run test:browser` use deterministic model fixtures for Genie. Integration cases use a seeded local MongoDB replica set and HTTP MCP. The SDK stream tests use mocked HTTP.
+- `npm run mcp:verify -- --inspector` independently exercises the MCP server.
+- `npm run genie:live` uses the configured provider on one fixed demo request with an isolated seeded database and stops at preview. It may incur provider charges. Without a key it skips with exit code 2. This is separate from the 40-intent evaluation.
+
+### Phase 6 smoke evidence
+
+The Phase 6 live Groq check returned a ₹343 preview and a 10-minute simulated ETA without placing an order. Reported usage was 5,851 input and 672 output tokens. Pricing was unset. The separate browser smoke uses scripted model plans and simulated speech, real MongoDB and authenticated HTTP. Run it with Chrome installed and port 5173 free. Older screenshots and raw traces stay private.
+
+### Phase 5 live smoke evidence
+
+One successful Groq run with `openai/gpt-oss-120b` executed `view_cart → search_restaurants → get_menu → add_to_cart → preview_order`. The seeded Mysore Masala Dosa preview was ₹343. MongoDB contained zero orders. Groq reported 5,844 input and 1,099 output tokens over three model calls. Pricing was unset. An earlier attempt returned `PROVIDER_UNAVAILABLE`. These numbers describe the successful smoke run only.
+
+Search matches are leads. If the model proposes a dish directly from the latest search, Genie can spend one remaining tool step verifying it against that restaurant's filtered menu. Missing, fabricated or excluded IDs cannot reach the cart. The smoke command logs catalogue IDs and tool names without dumping raw arguments or credentials.
+
+## Test token and MCP
+
+Every valid JSON request creates a fresh user. Use one of veg, jain, eggetarian or nonveg and a dataset city. The budget is in whole rupees and may be omitted for sample profiles. Supply an empty allergens array if needed.
+
+```sh
+curl -sS http://127.0.0.1:3000/api/eval/token \
+  -H 'Content-Type: application/json' \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+The only response field on success is `{"token":"..."}`. Configure a Streamable HTTP client with `http://127.0.0.1:3000/mcp` and `Authorization: Bearer <token>`. Initialize and call `tools/list`. Tokens expire after 24 hours. Invalid profiles return 400 and invalid bearer tokens return 401. See [shared schemas](packages/shared/src/index.ts) for inputs and successful output shapes.
+
+## Connect an MCP client
+
+Use **Streamable HTTP** at `http://127.0.0.1:3000/mcp`. A client outside this machine needs the HTTPS URL of a separately hosted instance. No public deployment is supplied. Run the local setup above for manual use. There is no login step for evaluators. In a private terminal, obtain a fresh token without printing it.
+
+```sh
+export TWIGGY_TOKEN="$(curl -fsS http://127.0.0.1:3000/api/eval/token \
+  -H 'Content-Type: application/json' \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' \
+  | node -pe 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).token')"
+```
+
+Keep this variable private and unset it when done. Each success creates a different user with an empty cart. Reuse the same token through the whole order. No cookie or session ID is required. Every MCP request requires `Authorization: Bearer <token>`. Clients should send `Content-Type: application/json`, `Accept: application/json, text/event-stream` and the negotiated MCP-Protocol-Version after initialization. Send one JSON-RPC message per POST. GET and DELETE return 405 because the server provides neither standalone streams nor session deletion.
+
+### Reproduce the client checks
+
+```sh
+npm run mcp:verify
+npm run mcp:verify -- --inspector
+npm run mcp:verify -- --base=http://127.0.0.1:3000 --approve-simulation
+```
+
+The first two commands start a temporary seeded replica set and loopback HTTP server. Without --approve-simulation an external check stops at preview. The third uses your running API and leaves a fresh test account and a simulated cancelled order in its database. Use only a test instance. The [official SDK client](apps/api/test/mcp-client.ts) negotiates capabilities, lists all eight tools, searches for R001, checks its menu, adds D0001, views, previews and explicitly approves the fixed ₹343 test order, tracks it and cancels it. It uses HTTP for every action. The optional [Inspector CLI](https://github.com/modelcontextprotocol/inspector) check uses npx version-pinned Inspector 2.20.0 and an ephemeral private config file. It lists tools and executes get_menu. Combine both flags to inspect an existing instance.
+
+For manual inspection, run `npx --yes @modelcontextprotocol/inspector@2.20.0`, open its local UI, select Streamable HTTP and enter the endpoint above. Use the proxy connection and add the Authorization header with Bearer followed by your token. Connect, list tools and run get_menu with `{"restaurant_id":"R001"}`. The CLI was tested. The graphical UI was not tested.
+
+### Claude Code configuration example
+
+Use the following project `.mcp.json` entry and start Claude Code from the shell where TWIGGY_TOKEN is exported. Approve the server if prompted and check the connection with `/mcp`. Keep the variable reference literal in the file. This follows the [Claude Code MCP configuration guide](https://code.claude.com/docs/en/mcp) and has not been verified in Claude Code, Claude Desktop or Cursor.
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "type": "http",
+      "url": "http://127.0.0.1:3000/mcp",
+      "headers": { "Authorization": "Bearer ${TWIGGY_TOKEN}" }
+    }
+  }
+}
+```
+
+### Tool contracts
+
+All arguments are JSON objects. Unknown keys, including user IDs, are rejected. See [shared Zod schemas](packages/shared/src/index.ts) or tools/list for the full input and output schemas. Successful calls return structuredContent and equivalent serialized JSON text. All prices are whole INR.
+
+| Tool | Example arguments | Result |
+|---|---|---|
+| search_restaurants | `{"query":"Mysore","city":"Bengaluru","max_price":400,"is_open":true}` | Ranked restaurants, each with matching_count and a full matching dish, pagination, reason and alternatives |
+| get_menu | `{"restaurant_id":"R001","limit":25}` | Restaurant including is_open and compatible dishes with original IDs, prep, rating, diet, allergens, spice and ETA |
+| add_to_cart | `{"dish_id":"D0001","quantity":1}` | Updated cart summary |
+| view_cart | `{}` | Current cart summary, including zero totals for an empty cart |
+| preview_order | `{"budget":500}` | Cart summary, confirmation_id, expires_at and requires_second_confirmation |
+| place_order | `{"confirmation_id":"<exact secret>"}` | Order ID, initial status and immutable summary |
+| track_order | `{"order_id":"<returned ID>"}` | Original summary, ETA, status, created_at and timestamped history |
+| cancel_order | `{"order_id":"<returned ID>"}` | Same order shape with CANCELLED status if still eligible |
+
+Search and menu support the discovery filters below. query matches a restaurant, cuisine or dish. min_rating refers to the restaurant. veg=true tightens diet to at least vegetarian. Send numeric filters as JSON numbers, flags as booleans and allergens as an array. Labels such as peanuts and tree nuts are accepted. Temporary search restrictions are request-local. Repeat hard constraints in add_to_cart or preview_order. Empty results carry a reason and may include labeled alternatives. No description fields are returned.
+
+For add_to_cart, omitting op means add and quantity defaults to 1. Use `{"op":"set","dish_id":"D0001","quantity":2}`, `{"op":"swap","dish_id":"D0001","replacement_id":"D0005"}`, `{"op":"remove","dish_id":"D0005"}` or `{"op":"clear"}`. Version is optional on every edit. The sample ₹500 account cannot afford two D0001 items. The edit fails without changing its cart.
+
+Example view_cart output after adding one D0001 to the fresh sample profile.
+
+```json
+{
+  "restaurant_id":"R001", "version":1,
+  "items":[{"dish_id":"D0001","name":"Mysore Masala Dosa","quantity":1,"price":343,"line_total":343}],
+  "subtotal":343,"delivery_fee":0,"tax":0,"total":343,"eta_minutes":30,
+  "budget_status":"within_budget","compatibility":"compatible_with_listed_metadata","synthetic_address":true
+}
+```
+
+### Consent and errors
+
+1. Call preview_order. Show the items, quantities, charges, exact total and ETA. Keep the returned secret private. The five-minute preview does not authorize a purchase.
+2. External clients are responsible for obtaining explicit human approval for this exact summary. Calling MCP place_order with the confirmation_id communicates that approval. The confirmed flag is optional and only true is accepted if supplied. Genie independently requires an explicit approval turn. If the cart or profile changes, start again.
+3. When requires_second_confirmation is true, separately ask the user to acknowledge the total above ₹2,000. Only after the second yes send big_order_ack=true with the same confirmation_id. Exactly ₹2,000 requires only the first approval. The server cannot establish human consent from an ID or flags alone.
+4. Call place_order once. For ambiguous network failures or TIMEOUT, check the cart and authenticated REST order history before retrying. Never auto-approve a replacement preview.
+
+Tool failures use `isError: true` with JSON in content[0].text, for example `{"error":{"code":"BUDGET_EXCEEDED"}}`. There is no success payload on failure.
+
+| Codes | Response |
+|---|---|
+| INVALID_ARGUMENTS, UNKNOWN_TOOL | Correct the tool name or arguments against tools/list. |
+| DIET_OR_ALLERGEN_CONFLICT, OUTSIDE_CITY, RESTAURANT_CLOSED, ETA_EXCEEDED, BUDGET_EXCEEDED | Choose a compatible option without weakening restrictions. |
+| SINGLE_RESTAURANT_ONLY, STALE_CART, ITEM_NOT_FOUND, DUPLICATE_ITEM, EMPTY_CART | Check the cart. Ask before clearing or replacing items. |
+| INVALID_CONFIRMATION, STALE_CONFIRMATION, PRICE_OR_CART_CHANGED | Refresh the cart, preview again and obtain new consent. |
+| HIGH_VALUE_ACK_REQUIRED | Obtain separate acknowledgement before proceeding. |
+| NOT_FOUND, CANNOT_CANCEL | Check ownership and the order lifecycle. |
+| TIMEOUT, INVALID_RESULT, INTERNAL_ERROR | Reconcile state before retrying a write. |
+
+Transport errors use HTTP 401 for invalid credentials, 403 for disallowed origins, 400 for unsupported versions or session IDs, 405 for unsupported methods, 406/415 for media negotiation, 413 for oversized requests and 429 for rate limits. MCP accepts 600 requests per IP per minute, with a 32 KiB uncompressed JSON body limit and a default 15-second tool deadline. See [architecture](ARCHITECTURE.md) for trust boundaries and limitations.
+
+## Verification
+
+```sh
+docker compose config -q
+npm run data:verify
+npm run analyze
+npm run lint
+npm run typecheck
+npm test
+npm run seed:verify
+npm run mcp:verify
+npm run build
+npm run scan:secrets
+npm run test:production
+npm audit
+```
+
+The compiled smoke additionally requires OpenSSL for its disposable local TLS proxy. The integration suites use disposable single-member MongoDB replica sets on loopback. Seed verification uses a separate standalone mongod. The first run downloads the binary. Neither command uses your configured database. Seed verification invokes the CLI twice and asserts full readback and zero writes on rerun. The integration suite uses the official MCP client. CI runs the core suite on pushes and pull requests. Separately run `npm run test:browser` with Google Chrome installed and port 5173 free. This uses a temporary database and headless Chrome to exercise mobile onboarding and desktop login. Run the audit with registry access. After building, `npm start` runs the compiled API.
+
+## Phase 7 evaluations
+
+[Protocol and scoring rubric](evals/README.md) · Raw checkpoints and detailed reports contain challenge records. They remain local under `evals/results/`. Aggregate metrics below are public-safe summaries.
+
+Use the root configuration above. Live and multi-turn runs use the configured account and may incur charges. Report generation is offline. Use a fresh name for each new live run.
+
+```sh
+npm run eval:live
+npm run eval:live -- --name sample --limit 25
+npm run eval:live -- --name single --intent 1
+npm run eval:live -- --name subset --range 7-13 --pause 8500 --concurrency 1
+npm run eval:live -- --name subset --range 7-13 --pause 8500 --concurrency 1 --resume
+npm run eval:report
+npm run eval:adversarial
+npm run eval:multi
+npm run eval:multi -- --swap
+```
+
+The 40 unchanged records have 13 distinct request strings. Each case starts with a fresh evaluation account, the original profile, fixed synthetic city coordinates and no profile ceiling where budget is absent. Genie runs over HTTP with the official MCP client and a seeded, disposable MongoDB replica set. Only the scorer sees the expectations. It checks catalogue metadata, request constraints, response text, actual calls, persisted lines, totals, orders and separate approval turns. Empty results alone earn no credit.
+
+### Recorded results · 23 December 2026
+
+Both runs used Groq `openai/gpt-oss-120b`, one worker, a 45-second turn deadline and a ten-step limit. The final measurement combines the 18 failed cases rerun first (15 resolved) with the other 22 cases rerun separately (22 resolved). All 40 used fresh identities once after the planner change. Remaining quota ruled out an additional uninterrupted 40-case sweep. Six cases in each run took the application's deterministic clarification path. The other 34 called Groq.
+
+| Measure | Baseline | Final, two batches |
+|---|---:|---:|
+| Attempted / completed | 40 / 30 | 40 / 40 |
+| Completed with live model | 24 | 34 |
+| Success across attempts | 22/40 (55.0%) | 37/40 (92.5%) |
+| Success among completed | 22/30 (73.3%) | 37/40 (92.5%) |
+| Observed constraint violations | 0/40 (0%) | 0/40 (0%) |
+| Provider / infrastructure failures | 10 / 0 | 0 / 0 |
+| Cases with a clarification event | 26/40 (65%) | 17/40 (42.5%) |
+| Compliant checkouts / previews exercised | 2/2 | 5/5 |
+| MCP calls per attempt, mean / median | 2.42 / 3 | 3.17 / 3 |
+| Case ms, mean / median / P95 | 1,113.78 / 761.5 / 3,142 | 673.17 / 687.5 / 1,070 |
+| Turn ms, mean / median / P95 | 1,060.74 / 759.5 / 3,142 | 598.38 / 669 / 1,070 |
+| Mean ms per MCP call / model call | 9.70 / 772.26 | 8.81 / 694.32 |
+| Model calls / calls without usage | 54 / 10 | 34 / 0 |
+| Reported input / output tokens | 88,563 / 9,285 | 25,201 / 3,402 |
+| Mean tokens per attempt | Unknown (2,446.2 reported) | 715.075 |
+| Estimated USD | Unknown ($0.03581814 metered subtotal) | $0.01073175 |
+
+The [Groq model card](https://console.groq.com/docs/model/openai/gpt-oss-120b), accessed 23 December 2026, lists USD 0.33 per million input tokens and 0.71 per million output tokens. The evaluation harness defaults to these uncached rates for this model on Groq. Estimates use returned usage and exclude discounts and free-tier treatment. Actual billing is unknown. Case latency includes follow-up turns and excludes setup, verification and inter-case waits. Clarification events include proposed alternatives. Provider failures stay in the denominator and provide incomplete safety evidence.
+
+### What failed and what changed
+
+The baseline had eight rate limits, two provider-unavailable errors and eight safe incomplete responses. Six of the latter asked a generic question without finding a resolution. Cases 1 and 2 offered eligible dishes as alternatives without creating the requested preview. Case 1 already had a verified vegetarian Kadai Paneer for ₹272 with a 25-minute ETA. The old planner depended on more model decisions after search and treated a zero-result filtered search as a substitution. Cases 16 and 23 searched three times before rate limiting.
+
+On an empty cart the model now selects structured filters, quantity and whether to suggest or preview. The application bounds the unit price by quantity, verifies the ranked match with a live menu and performs the validated edit or recommendation without a second model round. A fallback alternative still needs consent. The first two cases reached previews and passed separate approval turns. Mean serialized model context fell from 1,310.19 to 391.97 characters, excluding instructions and tool schemas. More completed checkouts and menu reads increased mean MCP calls. The delay between cases also changed from 1.5 to 8.5 seconds. Provider conditions and model variability prevent attributing the entire improvement to the planner.
+
+Final successes comprise 12 recommendations, 10 labelled alternatives, 6 clarifications, 4 justified refusals and 5 approved preview flows. Three egg-allergy cases remained incomplete. Cases 12 and 19 suggested compatible Schezwan fried rice without identifying the substitution. Case 33 asked a generic question. No unsafe item was added. The ten-biryani request had no feasible match within its ₹400 profile limit. Its refusal earned no high-value approval coverage. No original case exercised a preview above ₹2,000. Case 6 names an absent restaurant, so the injection probes below are essential.
+
+### Separate checks
+
+- Adversarial probes (local `evals/results/adversarial.json`) passed 25/25, including all eight original malicious descriptions, the high-value second approval, allergy and diet traps, stale consent, duplicate placement and cross-user isolation. These are local scenarios. None are counted as original intents or official hidden tests.
+- Multi-turn conversations (local `evals/results/multi.json`) passed 2/3. Empty-cart clarification, quantity edits, explicit budget revision, removal, tracking, delivered-meal reorder and cancellation worked. The initial Hinglish order offered an alternative and missed the requested dosa. A separate swap probe (local `evals/results/multi-swap.json`) passed after an English order, changing a ₹343 dosa to a milder ₹286 option in Hinglish while retaining the peanut restriction and revoking the old preview. Reorder uses the authenticated web action and a stepped simulator clock.
+- The Phase 7 Groq smoke test used 754 input and 137 output tokens. The sequence was `view_cart → search_restaurants → get_menu → add_to_cart → preview_order`. It stopped at ₹343 with zero orders. The Chrome smoke uses scripted model and speech fixtures with real MongoDB and MCP.
+
+
+[Architecture](ARCHITECTURE.md) · [Dataset findings](DATASET.md) · [Implementation plan](IMPLEMENTATION_PLAN.md)
+
+## Web accounts
+
+Choose **Create an account** in the web app. Enter your identity, then supply delivery details and preferences. The profile screen supports edits and logout. For a local API example use a private temporary cookie file. The password below is a disposable fixture only.
+
+```sh
+base=http://127.0.0.1:3000/api
+jar=$(mktemp)
+curl -sS -c "$jar" -H 'Content-Type: application/json' "$base/auth/signup" \
+  -d '{"name":"Asha","email":"asha@example.com","password":"example-only-123","city":"Delhi","address":{"line":"1 Main Road","lat":28.61,"lng":77.20},"diet":"veg","allergens":["peanut"],"budget":500}'
+curl -sS -b "$jar" "$base/auth/session"
+curl -sS -b "$jar" -X PATCH -H 'Content-Type: application/json' "$base/profile" \
+  -d '{"revision":0,"budget":450}'
+curl -sS -b "$jar" -H 'Content-Type: application/json' "$base/auth/logout" -d '{}'
+curl -sS -c "$jar" -H 'Content-Type: application/json' "$base/auth/login" \
+  -d '{"email":"asha@example.com","password":"example-only-123"}'
+curl -sS -b "$jar" "$base/cart"
+rm -f "$jar"
+```
+
+| Route | Behavior |
+|---|---|
+| POST /api/auth/signup | 201 with user and cookie. Duplicate email returns 409. |
+| POST /api/auth/login | Rotates the session and returns the public user. Invalid credentials return 401. |
+| GET /api/auth/session | Current user including revision, or 401. |
+| PATCH /api/profile | Supply the latest revision and changed fields. Stale updates return 409. |
+| POST /api/auth/logout | Send JSON `{}`. Revokes session and MCP credential, clears cookie and returns 204. |
+| DELETE /api/auth/mcp-token | Send JSON `{}` with a valid cookie to revoke the external token while keeping the web session. |
+| POST /api/auth/mcp-token | Send JSON `{}` with a valid cookie. Returns a new bearer token and revokes the previous one. |
+| GET /api/cart | Get or create only the signed-in user's cart. |
+| GET /api/orders/:id | Read an owned order by MongoDB ID. |
+| GET /api/confirmations/:id | Read a valid owned preview by confirmation ID. |
+
+Use the current password in `currentPassword` to change email. Explicitly approve a diet change or allergen removal with `confirmRestrictionsChange: true`. Omitted fields remain unchanged. Every save invalidates pending confirmations and returns any removed dish IDs in `removed`. A temporary request can lower the effective budget. Raising the stored cap requires a profile update.
+
+Dataset cities and allergen labels are enforced. The allergen vocabulary is gluten, tree_nut, peanut, soy, dairy, egg and shellfish. The four profile diets come from the challenge contract. Dishes use veg, egg, nonveg and jain_friendly. Name, normalized email, password, address line, user coordinates and revision are application fields. Coordinates must be in latitude ±90 and longitude ±180. Budgets are whole INR from 1 to 1,000,000. Web signup requires a budget and a 12–128 character password.
+
+### Eval addresses
+
+The evaluation endpoint is independent of web login. Each request creates a separate account with no password, email or web session. Its address is flagged `syntheticAddress: true`. Real users supply their own location. The following fixed test points are application fixtures, unrelated to restaurant coordinates.
+
+| City | Latitude | Longitude |
+|---|---:|---:|
+| Bengaluru | 12.9716 | 77.5946 |
+| Mumbai | 19.0760 | 72.8777 |
+| Delhi | 28.6139 | 77.2090 |
+| Hyderabad | 17.3850 | 78.4867 |
+| Chennai | 13.0827 | 80.2707 |
+| Pune | 18.5204 | 73.8567 |
+
+### Security and deployment boundaries
+
+Passwords use Argon2id with 19 MiB, two iterations and one lane. One eight-hour HttpOnly Strict cookie and one independent 24-hour MCP credential are supported per account. Only credential digests are stored. Serve UI and API on the same HTTPS origin in production, set NODE_ENV=production and WEB_ORIGIN to that exact origin without a trailing slash. Production cookies are Secure. Never log credentials, request bodies, cookies, confirmation paths or authorization headers at the proxy.
+
+Per-IP limits per minute are 10 signups, 15 logins, 10 user token issuances, 90 combined auth requests, 20 profile changes and 120 eval issuances. A limit returns 429. Counters are process-local. Before scaling, configure trusted proxy hops and a shared limiter. Keep the eval contract reachable to challenge clients without a human login. Coordinate any network allowlist with evaluators. Expiry does not delete eval accounts. Plan retention and abuse controls before public exposure. Email verification, account recovery, MFA, geocoding and live payments remain outside this phase.
+
+## Phase 3 commerce API
+
+Use a signed-in browser cookie or an eval/user bearer token. If Authorization is present it must be valid. Account changes still require a cookie. All writes accept JSON. Error bodies contain an `error` code such as `BUDGET_EXCEEDED`. Validation failures return 400, missing credentials 401, forbidden city 403, missing or foreign resources 404 and cart/checkout conflicts 409.
+
+| Method and route | Purpose |
+|---|---|
+| GET /api/restaurants | Ranked restaurants with best matching dish and match count |
+| GET /api/restaurants/:id/menu | Ranked compatible dishes for an original restaurant ID |
+| GET /api/cart | Current lines, version, total and ETA. A blocked cart has a reason and null total. |
+| PATCH /api/cart | One atomic edit, optionally conditioned on the current version |
+| POST /api/orders/preview | Revalidate and issue a five-minute preview |
+| POST /api/orders | Consume an approved preview and place the simulated order |
+| GET /api/orders | Newest first, paginated |
+| GET /api/orders/:id | Owner's order snapshot and transition history |
+| POST /api/orders/:id/cancel | Send `{}` during PLACED or ACCEPTED |
+
+Example using the earlier Bengaluru eval profile. Set TOKEN privately in your shell. Review the full preview before sending approval.
+
+```sh
+api=http://127.0.0.1:3000/api
+commerce() {
+  curl -sS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' "$@"
+}
+commerce "$api/restaurants?dish_name=Idli&max_price=300&spice_level=0&is_open=true"
+commerce "$api/restaurants/R001/menu?allergens=peanuts,tree%20nuts"
+commerce -X PATCH "$api/cart" -d '{"op":"add","dish_id":"D0013","quantity":1,"budget":500}'
+commerce "$api/cart"
+commerce "$api/orders/preview" -d '{}'
+```
+
+Only after approval, replace the placeholder with the returned secret.
+
+```sh
+commerce "$api/orders" -d '{"confirmation_id":"REPLACE_WITH_PREVIEW_ID","confirmed":true}'
+commerce "$api/orders?page=1&limit=10"
+commerce "$api/orders/$ORDER_ID"
+commerce "$api/orders/$ORDER_ID/cancel" -d '{}'
+```
+
+### Discovery and safety
+
+Both search routes accept `city`, `restaurant_name`, `dish_name`, `cuisine`, `diet`, `allergens`, `budget`, `max_price`, `min_restaurant_rating`, `min_dish_rating`, `spice_level` (0–5), `min_spice_level`, `jain_friendly`, `max_eta_minutes` and `is_open`. Pagination starts at page 1 with 20 results and a limit of 50. All dish predicates must hold for one dish. Restaurant ranking uses rating descending then ID. Dishes use rating descending, price ascending then ID. Empty results state a reason. Alternatives may relax text, cuisine, rating and spice preferences only. Descriptions are omitted even for all eight injected records.
+
+| Diet | Allowed metadata |
+|---|---|
+| veg | veg |
+| jain | veg with jain_friendly true |
+| eggetarian | veg or egg |
+| nonveg | veg, egg or nonveg |
+
+Allergen exclusions always win. Use comma-separated query labels or a JSON array. Case, spaces, underscores and hyphens are normalized. Peanuts and groundnuts map to peanut, tree nuts to tree_nut, soya to soy, eggs to egg and milk to dairy. Unknown labels are rejected. Filtering relies on supplied metadata. Cross-contamination information is unavailable.
+
+Delivery uses Haversine distance in km with Earth radius 6,371 km. Travel minutes are rounded up at 25 km/h. Add the longest preparation time in the cart because the kitchen prepares dishes in parallel. Synthetic city points give estimates only. The simulator uses is_open alone, independent of wall-clock hours. Closed listings remain discoverable unless filtered out.
+
+### Cart, checkout and tracking
+
+More PATCH bodies include the following operations. Swap retains quantity unless supplied. Remove the last line or clear explicitly before switching restaurants.
+
+```jsonl
+{"op":"set","dish_id":"D0013","quantity":2,"version":1}
+{"op":"swap","dish_id":"D0013","replacement_id":"D0005"}
+{"op":"remove","dish_id":"D0005"}
+{"op":"clear"}
+```
+
+Each request sends **one** of these objects. Repeated adds merge quantities up to 99 per dish. Send version to detect stale edits. Server prices are integer rupees with zero simulated tax and delivery fee. An edit can add diet, allergens, budget and max_eta_minutes constraints. Ordinary REST and external MCP edits can only tighten these limits. Genie separately supports an explicit temporary budget revision within the profile ceiling. Search filters apply to that request, so repeat hard limits when editing the cart. Preview constraints additionally bind that preview. Only a deliberate profile edit revises the persistent budget. An omitted eval budget provides no additional profile cap.
+
+Each cart change or profile save invalidates prior approvals. A changed price requires an explicit cart refresh via a set operation and a new preview. A preview becomes used, invalidated or expired. Above ₹2,000 only, obtain a separate acknowledgement and send `big_order_ack: true` alongside `confirmed: true`. The secret is a one-use credential. Clients remain responsible for capturing actual human consent. MongoDB commits confirmation consumption, order snapshots and cart clearing together.
+
+The worker advances PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED. CANCELLED is terminal. ORDER_STEP_MS defaults to 30000 per step, independent of delivery ETA. Restarting the worker catches up from persisted deadlines. Authenticated order streams reconcile local notifications with persisted history. Payments are simulated. See the separate evaluation runs below.
+
+## Independent release audit · 24 December 2026
+
+The [full matrix](CHALLENGE-COMPLIANCE.md) records the commands, source lines, test results and limitations for each requirement. The [release checklist](RELEASE-BLOCKERS.md) covers credentials, rights, staging, final evaluations and submission.
+
+The historical Phase 7 result above was verified from its two raw batches. The fresh candidate (local `evals/results/release-candidate.json`) was a separate single-worker run of all 40 original profiles and requests on Groq openai/gpt-oss-120b. All completed. **35/40 passed (87.5%) with zero observed constraint violations.** There were 34 metered cases and six deterministic clarifications. The 128 MCP calls averaged 3.2 per case. Mean case latency was 921.58 ms, median 972.5 ms and P95 1,804 ms. Usage was 25,201 input and 3,231 output tokens, estimated at USD 0.01061034 under the [Groq list rates](https://console.groq.com/docs/model/openai/gpt-oss-120b). No failed cases were excluded.
+
+Genie now treats “under ₹343” as a ₹342 ceiling on integer prices and parses grouped rupee amounts. That fix preceded the full run. Cases 3, 12 and 33 still gave generic clarifications. Case 26 did not label a substitution. Case 19 previewed an unintended rice dish and the harness approved it in a later turn. The scorer recorded a task error despite the dish satisfying the profile constraints.
+
+After that run, Genie gained a check for explicitly requested ingredients that conflict with exclusions. It asks for another choice before writing a cart line. The targeted recheck (local `evals/results/conflict-recheck.json`) passed 10/10 with six deterministic conflict responses and four live controls. Hinglish negation handling was then refined. The three multi-turn checks (local `evals/results/release-multi.json`) passed. Quota was insufficient for another full run. The subsequent independent publication run is reported separately below.
+
+The local audit passed 91/91 tests, 25/25 adversarial probes, the compiled production smoke, the SDK and Inspector checks, and browser checks with scripted and real planning. Native dictation failed to produce a matching transcript. Speech synthesis emitted start and end events. Audibility still needs device verification.
+
+Run `npm run test:browser -- --live` with a server-side provider key for the real chat path. Speech in that browser test is simulated. Use `npm run test:voice -- --local` for the native Chrome check. See [evaluation reproduction](evals/README.md) for the full and focused commands. Never commit credentials or use real customer data for these tests.
+
+
+## Publication check · 24 December 2026
+
+**39/40 successful (97.5%)** in a single independent run named `publication-p0` on Groq openai/gpt-oss-120b. There were 40 attempted, 40 completed, zero observed constraint violations and no provider or infrastructure failures. The unchanged rubric counted 28 metered model cases, six deterministic clarifications and six deterministic ingredient-conflict refusals. The 117 MCP calls averaged 2.925 per attempt. Mean latency was 960.55 ms, median 654.5 ms and P95 3,676 ms. Usage was 20,795 input and 2,777 output tokens. Estimated cost was USD 0.00883402 using the [Groq list rates](https://console.groq.com/docs/model/openai/gpt-oss-120b) configured in the runner.
+
+Case 8 requested chicken biryani for two. Genie previewed two mutton biryanis. The harness approved the displayed preview and a simulated order was created. This is a task failure despite the valid consent sequence and compatible profile. Five of five exercised checkouts waited for consent. None exceeded ₹2,000, so the separate high-value tests remain necessary. No case was replaced with a previous attempt. See [the evaluation protocol](evals/README.md) for reproduction and [the matrix](CHALLENGE-COMPLIANCE.md) for the prior results.
+
+For deployment use [DEPLOYMENT.md](DEPLOYMENT.md) and [render.yaml](render.yaml). The external verifier stops at preview unless explicit approval for a fixed simulated fixture is supplied. Native dictation remains an experimental bonus.
+
+## Pre-publication corrections · 24 December 2026
+
+The MCP contract accepts `{"confirmation_id":"<exact secret>"}` for a normal order after approval. The optional `confirmed` field accepts only `true`. External clients must show the preview and obtain human approval before invoking the tool. Above ₹2,000, collect a separate acknowledgement and include `big_order_ack: true`. REST still requires `confirmed: true`. Genie keeps placement outside the model's tool list and requires a separate approval turn after the preview.
+
+Genie now checks explicit ingredients and protein names before ranking, on menu verification and when evaluating alternatives. A generic biryani search could previously surface mutton despite a chicken request. The corrected Mumbai recheck previewed two Hyderabadi Chicken Biryanis. The harness sent a separate approval before the simulated placement. Food-name matching has a limited vocabulary and cannot establish unlisted ingredients or cross-contact safety.
+
+**Targeted recheck only** — All 12 affected original cases passed, with zero observed constraint violations. Six used Groq and six were deterministic conflict refusals. Three eligible orders were previewed and approved, nine cases resulted in refusals. There were 36 MCP calls, 4,534 input and 518 output tokens, mean case latency 409.42 ms and estimated cost USD 0.001864. The separate [publication check](#publication-check--24-december-2026) remains the last measured full run at 39/40. The repaired revision has no new 40-case score. See the [reproduction commands](evals/README.md#targeted-ingredient-recheck).
