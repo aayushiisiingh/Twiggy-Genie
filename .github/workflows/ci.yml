@@ -24,6 +24,7 @@ jobs:
       - run: npm test
       - run: npm run eval:adversarial
       - run: npm run seed:verify
-      - run: npm run build
+      - name: Build and verify production with isolated MongoDB and HTTPS
+        run: npm run test:production
       - run: npm run scan:secrets
       - run: npm audit --audit-level=high

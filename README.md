@@ -4,7 +4,7 @@ Twiggy Genie is a simulated food-ordering app for India AI Open Round 2. The bro
 
 **Reviewer guide** · [Setup](#local-setup) · [Test logins](#test-logins) · [Feature status](#feature-status) · [AI usage log](#ai-usage-log) · [Architecture diagram](ARCHITECTURE.md#system-diagram) · [Tool contracts](#tool-contracts) · [Measured results](#final-local-review)
 
-**Submission status as of 25 December 2026** — The local production smoke passed. Publication of the reviewed source to [GitHub](https://github.com/aayushiisiingh/Twiggy-Genie) and hosted CI verification are pending. The five-day commit history requirement remains unmet. There is no deployed demo or challenge submission. Public HTTPS, incognito access and hosted Genie still need [verification after deployment](DEPLOYMENT.md#5-verify-an-authorized-staging-deployment).
+**Submission status as of 25 December 2026** — The [source is public](https://github.com/aayushiisiingh/Twiggy-Genie). GitHub Actions passed for [`fe70470`](https://github.com/aayushiisiingh/Twiggy-Genie/actions/runs/51676185271) and [`c2af966`](https://github.com/aayushiisiingh/Twiggy-Genie/actions/runs/51676187560). Those runs predate the production smoke step below. The five-day commit history requirement remains unmet. There is no deployed demo or challenge submission. Public HTTPS, incognito access and hosted Genie still need [verification after deployment](DEPLOYMENT.md#5-verify-an-authorized-staging-deployment).
 
 The [submission checklist](RELEASE-BLOCKERS.md#submission-checklist) and [compliance audit](CHALLENGE-COMPLIANCE.md) record the 24 December review. The [asset register](ASSETS.md) and [dataset guide](DATASET.md) explain what can be distributed and how to obtain the original inputs.
 
@@ -234,15 +234,16 @@ npm run typecheck
 npm test
 npm run seed:verify
 npm run mcp:verify
-npm run build
-npm run scan:secrets
 npm run test:production
+npm run scan:secrets
 npm audit
 ```
 
 The compiled smoke requires OpenSSL for its disposable local TLS proxy. The integration suites use disposable single-member MongoDB replica sets on loopback. Seed verification uses a separate standalone mongod. The first run downloads the binary. Neither command uses your configured database. Seed verification invokes the CLI twice and asserts full readback and zero writes on rerun. The integration suite uses the official MCP client.
 
-The [GitHub Actions workflow](.github/workflows/ci.yml) is configured to run the core suite and adversarial checks on pushes and pull requests. Run `npm run test:browser` separately with Google Chrome installed and port 5173 free. It uses a temporary database, scripted model responses and headless Chrome to exercise mobile onboarding and desktop login. For the compiled service, follow the [production configuration](DEPLOYMENT.md#3-configure-the-single-service) and [build, seed and startup commands](DEPLOYMENT.md#4-exact-commands).
+The [GitHub Actions workflow](.github/workflows/ci.yml) runs the core suite, adversarial checks and `npm run test:production` on pushes and pull requests. The production command builds all three workspaces once, then starts the compiled API with a disposable replica set. It checks health, HTTPS, MCP bearer authentication, checkout, order streaming and graceful shutdown with an open subscription. The secret scan checks the same web build. These checks require no Atlas credentials or live model key.
+
+Run `npm run test:browser` separately with Google Chrome installed and port 5173 free. It uses a temporary database, scripted model responses and headless Chrome to exercise mobile onboarding and desktop login. For the compiled service, follow the [production configuration](DEPLOYMENT.md#3-configure-the-single-service) and [build, seed and startup commands](DEPLOYMENT.md#4-exact-commands).
 
 ## Phase 7 evaluations
 
