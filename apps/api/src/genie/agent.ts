@@ -20,12 +20,12 @@ import {
   conflictingIngredient,
   targets,
   question,
-  lowerSpice,
   type Basket,
   type Limits,
 } from "./policy.js";
 import { config } from "../config.js";
 import { requestedFood, unsupportedPreferences } from "./ingredients.js";
+import { spicePreference } from "./spice.js";
 
 type Dish = ToolOutput<"get_menu">["dishes"][number];
 export type Turn = {
@@ -134,7 +134,8 @@ export async function plan(
     return dish;
   }
   const prior = targets(text, cart)[0];
-  if (lowerSpice.test(text) && prior && cart.restaurant_id) {
+  const milderSwap = spicePreference(text) === "less";
+  if (milderSwap && prior && cart.restaurant_id) {
     const menu = await remote.run("get_menu", {
       restaurant_id: cart.restaurant_id,
       ...hard(state.restrictions),
@@ -231,16 +232,23 @@ export async function plan(
     if (name === "search_restaurants" || name === "get_menu") {
       // Apply the same boundaries even if the provider ignores the offered
       // schema. Do this before merging anything into conversation state.
-      const omit =
+      const ignored =
         action.selection && name === "search_restaurants"
           ? unsupportedPreferences(request)
-          : undefined;
+          : new Set<string>();
+      // Only the user can set an upper heat limit. A guessed exact level
+      // or minimum must not contradict a mild request, even on a later menu read.
+      ignored.add("max_spice_level");
+      if (state.restrictions.max_spice_level !== undefined) {
+        ignored.add("min_spice_level");
+        ignored.add("spice_level");
+      }
+      if (state.restrictions.min_spice_level !== undefined)
+        ignored.add("spice_level");
       const input = tools[name].input.parse(
-        omit
-          ? Object.fromEntries(
-              Object.entries(args).filter(([key]) => !omit.has(key)),
-            )
-          : args,
+        Object.fromEntries(
+          Object.entries(args).filter(([key]) => !ignored.has(key)),
+        ),
       );
       // Persist additional restrictions understood by the model, always monotonically.
       const extra = constraints.parse({
@@ -262,6 +270,7 @@ export async function plan(
         ...input,
         ...hard(limits),
         is_open: true,
+        max_spice_level: limits.max_spice_level,
         min_spice_level: Math.max(
           input.min_spice_level ?? 0,
           limits.min_spice_level ?? 0,
@@ -339,10 +348,12 @@ export async function plan(
           if (!hit) return clarify(t, "preference");
           const purchase =
             choice.mode === "preview" ||
-            /\b(order|add|get me|bring me)\b/i.test(text) ||
+            /\b(order|add|get me|bring me)\b|ऑर्डर\s+कर[ोें]|कार्ट में डाल/i.test(
+              text,
+            ) ||
             servings > 1;
           const browsing =
-            /\b(suggest|show(?! (?:my |the )?(?:order )?preview)|recommend only|don't add|do not add|browse|ideas|options)\b/i.test(
+            /\b(suggest|show(?! (?:my |the )?(?:order )?preview)|recommend only|don't add|do not add|browse|ideas|options)\b|सुझा|दिखा|मत करो|मत डाल|ऑर्डर नहीं/i.test(
               text,
             );
           continuation =
@@ -374,6 +385,8 @@ export async function plan(
             const check = await remote.run("get_menu", {
               restaurant_id: alternative.restaurant_id,
               ...hard(limits),
+              min_spice_level: limits.min_spice_level,
+              max_spice_level: limits.max_spice_level,
               limit: 25,
             });
             const dish = check.dishes.find((d) => d.id === alternative.dish.id);
@@ -452,7 +465,7 @@ export async function plan(
       (op !== "set" || edit.quantity !== 2)
     )
       throw new AgentError("INVALID_PLAN");
-    if (lowerSpice.test(text) && prior && op !== "swap")
+    if (milderSwap && prior && op !== "swap")
       throw new AgentError("INVALID_PLAN");
     if (
       op === "clear" &&
@@ -463,7 +476,8 @@ export async function plan(
       throw new AgentError("FORBIDDEN_ACTION");
     if (
       op === "swap" &&
-      !/swap|replace|instead|hata|badal|बदल|less spicy|kam spicy/i.test(text)
+      !milderSwap &&
+      !/swap|replace|instead|hata|badal|बदल/i.test(text)
     )
       throw new AgentError("FORBIDDEN_ACTION");
     let selected: Dish | undefined;

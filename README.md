@@ -53,6 +53,8 @@ Run `npm run eval:languages` with a configured model key. The live Groq test use
 
 On 24 December 2026 the initial Hindi attempt misread Mysore as Masoor. The Hinglish attempt included the greeting in the restaurant name. Both stopped without placing an order. Normalizing common Devanagari catalogue terms and numerals and removing a leading greeting resolved both. The live retest reached a ₹343 preview and one separately approved simulated order in each language. This is one scenario in three languages. Responses may use Romanized Hindi. Unknown terms can still require clarification. The historical Phase 7 results below are unchanged.
 
+Genie uses the catalogue’s 0–5 spice scale. “Not spicy”, “spicy nahi” and “तीखा नहीं” require level 0. “Mild” permits levels 0–2, and “spicy” requires 4–5. A request for less heat on an existing item requires a strictly milder replacement. Conflicting heat instructions trigger a question. A new, explicit heat preference can replace an earlier one without clearing dietary, allergy, price or ETA limits.
+
 ### Voice and accessibility
 
 Choose English (India) or Hindi and press **Voice**. Allow microphone access only on a trusted origin. Stop recording, edit the transcript and press **Send**. Dictating yes alone never submits it. Sending a reviewed yes during pending checkout counts as an explicit approval. Above ₹2,000 a distinct second approval is still required. **Read aloud** is opt-in. **Mute** cancels speech.
@@ -423,7 +425,7 @@ commerce "$api/orders/$ORDER_ID/cancel" -d '{}'
 
 ### Discovery and safety
 
-Both search routes accept `city`, `restaurant_name`, `dish_name`, `cuisine`, `diet`, `allergens`, `budget`, `max_price`, `min_restaurant_rating`, `min_dish_rating`, `spice_level` (0–5), `min_spice_level`, `jain_friendly`, `max_eta_minutes` and `is_open`. Pagination starts at page 1 with 20 results and a limit of 50. All dish predicates must hold for one dish. Restaurant ranking uses rating descending then ID. Dishes use rating descending, price ascending then ID. Empty results state a reason. Alternatives may relax text, cuisine, rating and spice preferences only. Descriptions are omitted even for all eight injected records.
+Both search routes accept `city`, `restaurant_name`, `dish_name`, `cuisine`, `diet`, `allergens`, `budget`, `max_price`, `min_restaurant_rating`, `min_dish_rating`, `spice_level` (0–5), `min_spice_level`, `max_spice_level`, `jain_friendly`, `max_eta_minutes` and `is_open`. Pagination starts at page 1 with 20 results and a limit of 50. All dish predicates must hold for one dish. Restaurant ranking uses rating descending then ID. Dishes use rating descending, price ascending then ID. Empty results state a reason. Alternatives may relax text, cuisine, rating and spice preferences only. Descriptions are omitted even for all eight injected records.
 
 | Diet | Allowed metadata |
 |---|---|

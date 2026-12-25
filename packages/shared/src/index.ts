@@ -180,6 +180,7 @@ export const discovery = pagination.extend({
   min_dish_rating: numericQuery.pipe(rating).optional(),
   spice_level: numericQuery.pipe(dish.shape.spice_level).optional(),
   min_spice_level: numericQuery.pipe(dish.shape.spice_level).optional(),
+  max_spice_level: numericQuery.pipe(dish.shape.spice_level).optional(),
   jain_friendly: boolQuery.optional(),
   max_eta_minutes: numericQuery.pipe(money).optional(),
   is_open: boolQuery.optional(),
@@ -247,6 +248,7 @@ const filters = z.strictObject({
   min_dish_rating: rating.optional(),
   spice_level: dish.shape.spice_level.optional(),
   min_spice_level: dish.shape.spice_level.optional(),
+  max_spice_level: dish.shape.spice_level.optional(),
   page: z.int().min(1).max(100000).optional(),
   limit: z.int().min(1).max(50).optional(),
 });

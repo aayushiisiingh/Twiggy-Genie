@@ -7,6 +7,7 @@ import {
 } from "@twiggy/shared";
 import { merge } from "../safety.js";
 import { AgentError } from "./provider.js";
+import { spicePreference } from "./spice.js";
 export type Limits = ChatState["restrictions"];
 export type Basket = ToolOutput<"view_cart">;
 export const yes = /^(?:yes|yes please|confirm|haan|han|हाँ|हां)[.!]?$/iu;
@@ -71,7 +72,6 @@ export const cancelIntent =
   /^(?:please )?(?:cancel (?:my |the |last )*order|order cancel kar do|ऑर्डर रद्द करो)[.!]?$/iu;
 export const budgetChange =
   /^(?:set|raise|change|increase|revise) (?:my |the )?(?:temporary )?budget (?:to )?(?:₹|rs\.?\s*)?(\d{1,7})[.!]?$/i;
-export const lowerSpice = /less spicy|milder|kam spicy|कम तीखा/i;
 export const editWords =
   /swap|replace|remove|hata|make it|kar do|बदल|हटा|दो कर/i;
 // A model can shorten an ingredient-qualified name and then find a different,
@@ -182,13 +182,19 @@ export function extract(text: string, old: Limits): Limits {
   )
     throw new AgentError("INVALID_LIMIT");
   const merged: Limits = merge(old, limits);
-  if (lowerSpice.test(s)) {
-    merged.max_spice_level = old.max_spice_level ?? 2;
-  } else if (/\bspicy\b|तीखा/.test(s))
-    merged.min_spice_level = old.min_spice_level ?? 4;
+  const heat = spicePreference(s);
+  if (heat === "none") merged.max_spice_level = 0;
+  else if (heat === "mild" || heat === "less")
+    merged.max_spice_level = Math.min(old.max_spice_level ?? 2, 2);
+  else if (heat === "spicy")
+    merged.min_spice_level = Math.max(old.min_spice_level ?? 4, 4);
   else {
-    merged.min_spice_level = old.min_spice_level;
-    merged.max_spice_level = old.max_spice_level;
+    // MongoDB may return null for an absent bound in older conversations.
+    // Omit it from typed tool inputs, while preserving a real level zero.
+    if (old.min_spice_level != null)
+      merged.min_spice_level = old.min_spice_level;
+    if (old.max_spice_level != null)
+      merged.max_spice_level = old.max_spice_level;
   }
   return merged;
 }
@@ -204,15 +210,28 @@ export function targets(text: string, cart: Basket) {
   );
 }
 export function ambiguity(text: string, cart: Basket) {
+  const heat = spicePreference(text);
+  if (heat === "conflict") return "heat";
+  if (
+    heat === "less" &&
+    cart.items.length > 1 &&
+    targets(text, cart).length !== 1
+  )
+    return "target";
   if (/^(something (nice|good)|kuch acha|कुछ अच्छा)[.!]?$/i.test(text))
     return "dish";
-  if (editWords.test(text)) {
+  // "Order kar do" asks for a new item, unlike "isko do kar do".
+  if (editWords.test(text.replace(/\b(?:order|add)\s+kar do\b/gi, ""))) {
     if (!cart.items.length) return "empty";
     if (targets(text, cart).length !== 1) return "target";
   }
 }
 export function question(kind: string, hi: boolean) {
   switch (kind) {
+    case "heat":
+      return hi
+        ? "Bina teekha, halka ya teekha chahiye?"
+        : "Would you like no heat, mild or spicy food?";
     case "target":
       return hi
         ? "Kaunsa item badalna hai?"

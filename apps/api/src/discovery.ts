@@ -84,7 +84,8 @@ async function candidatesFor(user: Identity, input: unknown, id?: string) {
                 d.rating >= (q.min_dish_rating ?? 0) &&
                 (q.spice_level === undefined ||
                   q.spice_level === d.spice_level) &&
-                d.spice_level >= (q.min_spice_level ?? 0),
+                d.spice_level >= (q.min_spice_level ?? 0) &&
+                d.spice_level <= (q.max_spice_level ?? 5),
             )
           : [];
       return [{ restaurant: r, eligible, matched }];
