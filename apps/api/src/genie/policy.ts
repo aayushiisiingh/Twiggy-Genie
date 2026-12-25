@@ -209,7 +209,21 @@ export function targets(text: string, cart: Basket) {
         .some((w) => w.length > 2 && text.toLowerCase().includes(w)),
   );
 }
+// These short follow-ups have no explicit line identifier.
+export const cheaperEdit =
+  /^(?:please )?(?:(?:(?:swap|replace) (?:it|that) (?:for|with) )?something cheaper|make it cheaper|kuch sasta|कुछ सस्ता)(?: please)?[.!]?$/iu;
+export function quantityEdit(text: string) {
+  return text
+    .match(
+      /^(?:please )?(?:actually,? )?(?:make it (?:just )?|just |only )(one|two|three|four|[1-9]\d?)(?: please)?[.!]?$/i,
+    )?.[1]
+    ?.toLowerCase();
+}
 export function ambiguity(text: string, cart: Basket) {
+  if (quantityEdit(text) || cheaperEdit.test(text)) {
+    if (!cart.items.length) return "empty";
+    if (cart.items.length > 1) return "target";
+  }
   const heat = spicePreference(text);
   if (heat === "conflict") return "heat";
   if (
@@ -228,6 +242,10 @@ export function ambiguity(text: string, cart: Basket) {
 }
 export function question(kind: string, hi: boolean) {
   switch (kind) {
+    case "cheaper":
+      return hi
+        ? "Is dish ka sasta option nahi mila. Koi aur dish dekhein?"
+        : "I couldn't verify a cheaper version of this dish. Would you like to try a different dish?";
     case "heat":
       return hi
         ? "Bina teekha, halka ya teekha chahiye?"

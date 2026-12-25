@@ -21,9 +21,10 @@ jobs:
       - run: npm run analyze
       - run: npm run lint
       - run: npm run typecheck
+      # Download mongod once before the parallel integration workers start.
+      - run: npm run seed:verify
       - run: npm test
       - run: npm run eval:adversarial
-      - run: npm run seed:verify
       - name: Build and verify production with isolated MongoDB and HTTPS
         run: npm run test:production
       - run: npm run scan:secrets

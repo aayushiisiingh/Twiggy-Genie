@@ -24,6 +24,10 @@ const messages: Record<string, string> = {
   PROVIDER_RATE_LIMITED:
     "The language provider is busy. Please try again later.",
   MODEL_UNAVAILABLE: "The configured model could not process this request.",
+  INVALID_PLAN:
+    "I couldn't verify the suggested action. Review your cart and try naming one dish and quantity.",
+  MCP_UNAVAILABLE:
+    "I lost contact with the ordering service. Refresh to check your cart and order history before retrying.",
   PROVIDER_UNAVAILABLE:
     "The language provider is unavailable. Please try again later.",
   TIMEOUT:

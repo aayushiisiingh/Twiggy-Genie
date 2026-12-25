@@ -17,6 +17,8 @@ Each turn spans the HTTP Genie request through stream completion. Sum turns per 
 
 [Groq GPT-OSS 120B model card](https://console.groq.com/docs/model/openai/gpt-oss-120b), accessed 2026-12-23. Standard input is USD 0.33 and output USD 0.71 per million tokens. Cached input USD 0.17 is not assumed. The runner defaults to these rates only for this model on Groq and records overrides. Estimates are not invoices.
 
+New reports include `failedCaseSearchFields`, a count of allowlisted search filter names proposed across unsuccessful cases. This diagnostic excludes filter values, arbitrary model keys and credentials. It does not describe the final filters after policy checks or change scoring. Older traces lack this field. Keep raw and scored checkpoints private because they contain the original inputs and responses.
+
 ## Commands and artifacts
 
 Use Node 24, run npm ci, and configure the ignored root .env as documented in the main README. Run from the project root. The runner uses its own loopback API and temporary replica set. The first run may download a MongoDB binary. No running production service is needed. A live run consumes account quota.

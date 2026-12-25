@@ -97,7 +97,9 @@ async function approve(t: Turn, thread: Thread, key: Buffer, input: TurnInput) {
     invalidate(t, thread);
     if (!state.cart?.items.length) return clarify(t, "empty");
     return (
-      "The previous preview is no longer valid. " +
+      (Date.parse(p.expires_at) <= Date.now()
+        ? "The previous preview expired. Please review the new total. "
+        : "The previous preview is no longer valid. ") +
       (await preview(t, thread, key))
     );
   }

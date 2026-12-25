@@ -7,6 +7,16 @@ dist/
 .DS_Store
 coverage/
 
+# Local database files, journals and dumps
+*.wt
+WiredTiger*
+mongod.lock
+*.bson
+*.sqlite*
+*.db
+/dump/
+/mongo-data/
+
 # Local-only challenge inputs, traces, screenshots and retired artwork
 /data/
 *.zip

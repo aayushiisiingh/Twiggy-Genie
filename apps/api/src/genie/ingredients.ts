@@ -123,6 +123,24 @@ function words(text: string) {
   );
 }
 
+// A price-only swap must retain the dish family and named ingredients in
+// both directions. For unfamiliar dishes, allow only another size/variant.
+export function sameDishFamily(current: string, candidate: string) {
+  function signature(name: string) {
+    const tokens = words(name);
+    if (!tokens.some((word) => dishes.has(word)))
+      return words(
+        name.replace(/\s*\((?:regular|special|combo|large)\)$/i, ""),
+      ).join(" ");
+    return tokens
+      .filter((word) => dishes.has(word) || ingredients.has(word))
+      .sort()
+      .join(" ");
+  }
+  const original = signature(current);
+  return original.length > 0 && original === signature(candidate);
+}
+
 // Limit optional search preferences on the initial, empty-cart plan. Keep
 // profile constraints, prior restrictions and safety filters independent.
 export function unsupportedPreferences(request: string) {

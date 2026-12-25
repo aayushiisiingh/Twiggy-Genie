@@ -25,6 +25,8 @@ const sourceHashes = new Set([
   manifest.sha256,
   ...Object.values(manifest.files),
 ]);
+const privateStorage =
+  /(?:^|\/)(?:node_modules|mongo-data|dump)\/|(?:^|\/)(?:WiredTiger[^/]*|mongod\.lock|[^/]+\.(?:wt|bson|sqlite[^/]*|db))$/i;
 const tracked = git("ls-files", "-z").toString().split("\0").filter(Boolean);
 const prior = git("log", "--all", "--reflog", "--name-only", "--format=")
   .toString()
@@ -32,7 +34,7 @@ const prior = git("log", "--all", "--reflog", "--name-only", "--format=")
   .filter(Boolean);
 log("Tracked files", tracked.length);
 for (const filename of [...files, ...prior]) {
-  if (blocked.test(filename))
+  if (blocked.test(filename) || privateStorage.test(filename))
     throw Error(
       "Private path in publication candidates or history: " + filename,
     );
@@ -70,6 +72,22 @@ if (existsSync(dist)) {
   log("Built web files checked", built.length);
 }
 const types = {};
+// Secrets are scanned in every object. For restricted inputs distinguish
+// publishable history and the index from local, unreferenced editor snapshots.
+const publishedOrStaged = new Set(
+  git(
+    "rev-list",
+    "--objects",
+    "--no-object-names",
+    "--all",
+    "--reflog",
+    "--indexed-objects",
+  )
+    .toString()
+    .trim()
+    .split("\n"),
+);
+let localOnly = 0;
 const objects = git("cat-file", "--batch-all-objects", "--batch");
 let pos = 0;
 while (pos < objects.length) {
@@ -77,9 +95,20 @@ while (pos < objects.length) {
   const [hash, type, size] = objects.toString("ascii", pos, n).split(" ");
   pos = n + 1;
   types[type] = (types[type] ?? 0) + 1;
-  scan(hash, objects.subarray(pos, pos + Number(size)));
+  const bytes = objects.subarray(pos, pos + Number(size));
+  if (
+    type === "blob" &&
+    sourceHashes.has(createHash("sha256").update(bytes).digest("hex"))
+  ) {
+    if (publishedOrStaged.has(hash))
+      throw Error("Restricted dataset found in Git history or index");
+    localOnly++;
+  }
+  scan(hash, bytes);
   pos += Number(size) + 1;
 }
+if (localOnly)
+  log("Restricted blobs outside history and index (local only)", localOnly);
 log(
   "Git candidate files",
   files.length,

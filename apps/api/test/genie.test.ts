@@ -16,6 +16,14 @@ import { Cart, User } from "../src/models.js";
 import { app } from "../src/app.js";
 import { config } from "../src/config.js";
 import { AgentError, type Provider } from "../src/genie/provider.js";
+import { sameDishFamily } from "../src/genie/ingredients.js";
+test("price-only substitutions preserve dish type and named proteins", () => {
+  assert(sameDishFamily("Chicken Biryani", "Murgh Biryani (Regular)"));
+  assert(!sameDishFamily("Chicken Biryani", "Mutton Biryani"));
+  assert(!sameDishFamily("Chicken Biryani", "Chicken Roll"));
+  assert(!sameDishFamily("Rice", "Egg Rice"));
+  assert(!sameDishFamily("Medu Vada", "Idli Sambar"));
+});
 test("strict multilingual approval and constraint parser", () => {
   for (const s of ["yes", "haan", "हाँ", "Yes!"]) assert(yes.test(s));
   for (const s of [
@@ -157,7 +165,10 @@ test("no matches, fake approval, injection, invalid or hallucinated IDs never mu
   mock(search, menu, add("D9999"));
   assert.equal((await a.send("Find lunch")).code, "UNVERIFIED_DISH");
   mock(search, menu, add("D1"));
-  assert.equal((await a.send("Find lunch")).code, "INVALID_PLAN");
+  const invalid = await a.send("Find lunch");
+  assert.equal(invalid.code, "INVALID_PLAN");
+  assert.match(invalid.text, /Review your cart/);
+  assert(!invalid.text.includes("D1"));
   assert.equal((await Cart.findOne({ userId: a.user._id }))?.items.length, 0);
 });
 test("provider errors, step bounds and no duplicate writes", async () => {

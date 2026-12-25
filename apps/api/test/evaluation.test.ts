@@ -5,6 +5,24 @@ import { loadDataset } from "../src/dataset.js";
 import type { Plan } from "../src/genie/provider.js";
 import { measures, score } from "../../../evals/scoring.js";
 import type { Turn } from "../../../evals/harness.js";
+import { searchFields } from "../../../evals/diagnostics.js";
+
+test("search diagnostics retain only allowlisted field names, even for hostile input", () => {
+  const input = Object.assign(Object.create({ cuisine: "inherited" }), {
+    dish_name: "private text",
+    allergens: ["private preference"],
+    "unknown private key": "private",
+    token: "private",
+    spice_level: 0,
+    veg: false,
+  });
+  assert.deepEqual(searchFields(input), [
+    "dish_name",
+    "veg",
+    "spice_level",
+    "allergens",
+  ]);
+});
 
 const db = loadDataset();
 function record(id: number, overrides: Partial<Turn> = {}) {

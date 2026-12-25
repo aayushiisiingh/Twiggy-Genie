@@ -106,6 +106,15 @@ for (const [name, run] of inputs) {
       .length,
     categories: count(rows.map((r) => r.category)),
     failures: count(rows.filter((r) => !r.success).map((r) => r.reason!)),
+    failedCaseSearchFields: count(
+      rows
+        .filter((r) => !r.success)
+        .flatMap((r) =>
+          r.turns.flatMap((t) =>
+            t.llm.flatMap((call) => call.searchFields ?? []),
+          ),
+        ),
+    ),
     failedIds: rows.filter((r) => !r.success).map((r) => r.id),
     modelCases: rows.filter((r) => r.turns.some((t) => t.llm.length)).length,
     completedWithModel: rows.filter(

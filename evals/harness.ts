@@ -24,6 +24,7 @@ import {
   type Provider,
 } from "../apps/api/src/genie/provider.js";
 import { loadDataset } from "../apps/api/src/dataset.js";
+import { searchFields } from "./diagnostics.js";
 
 export const dataset = loadDataset();
 if (config.GENIE_PROVIDER === "groq" && model === "openai/gpt-oss-120b") {
@@ -40,7 +41,13 @@ export const settings = {
 };
 type Trace = {
   tools: { name: ToolName; ms: number }[];
-  llm: { ms: number; tool?: string; usage?: Meter; contextChars: number }[];
+  llm: {
+    ms: number;
+    tool?: string;
+    searchFields?: string[];
+    usage?: Meter;
+    contextChars: number;
+  }[];
 };
 const traces = new Map<string, Trace>();
 const scope = new AsyncLocalStorage<Trace>();
@@ -71,6 +78,8 @@ const timed: Provider = async (ctx, tools, signal, meter) => {
       meter(m);
     });
     entry.tool = tools.find((t) => t.name === action.name)?.name ?? "unknown";
+    if (entry.tool === "search_restaurants")
+      entry.searchFields = searchFields(action.args);
     return action;
   } finally {
     entry.ms = Math.round(performance.now() - start);

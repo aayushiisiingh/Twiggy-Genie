@@ -70,19 +70,22 @@ try {
     env,
     timeout: 30000,
   });
-  log("Starting compiled API");
-  server = spawn(process.execPath, ["apps/api/dist/server.js"], {
-    env,
-    stdio: "ignore",
-  });
-  for (let attempt = 0; attempt < 100; attempt++) {
-    if (server.exitCode !== null) throw Error("Compiled API failed to start");
-    if ((await fetch(base + "/ready").catch(() => null))?.ok) break;
-    await delay(100);
+  async function startApi() {
+    log("Starting compiled API");
+    server = spawn(process.execPath, ["apps/api/dist/server.js"], {
+      env,
+      stdio: "ignore",
+    });
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (server.exitCode !== null) throw Error("Compiled API failed to start");
+      if ((await fetch(base + "/ready").catch(() => null))?.ok) break;
+      await delay(100);
+    }
+    for (const path of ["/health", "/ready"])
+      assert.equal((await fetch(base + path)).status, 200);
+    log("Health and readiness passed");
   }
-  for (const path of ["/health", "/ready"])
-    assert.equal((await fetch(base + path)).status, 200);
-  log("Health and readiness passed");
+  await startApi();
   for (const path of [
     "/",
     "/food.svg",
@@ -235,6 +238,29 @@ try {
     // Consume any final bytes flushed before shutdown.
   }
   log("Graceful shutdown with an open SSE subscription passed");
+  // Reconnect with the existing session to a new process and the same database.
+  await startApi();
+  const resumed = await api("orders/" + nextOrder.order_id + "/events");
+  assert(resumed.headers.get("content-type")?.includes("text/event-stream"));
+  const updates = (await resumed.text())
+    .split("\n")
+    .filter((line) => line.startsWith("data: "))
+    .map((line) => JSON.parse(line.slice(6)));
+  assert(updates.length > 0);
+  for (const [index, update] of updates.entries()) {
+    assert.equal(update.order_id, nextOrder.order_id);
+    if (index)
+      assert(update.history.length > updates[index - 1].history.length);
+  }
+  assert.equal(updates.at(-1).status, "DELIVERED");
+  assert.deepEqual(
+    updates.at(-1).history.map((h) => h.status),
+    events.map((e) => e.status),
+  );
+  assert.equal((await (await api("orders")).json()).orders.length, 2);
+  log(
+    "SSE resumed after process restart with complete order history and no duplicate orders",
+  );
   globalThis.console.log(
     "Production checks passed: seed, health, readiness, eval bearer, 8 MCP tools, cookie flags, origin rejection, SSE, delivered memory, revalidated reorder",
     events,

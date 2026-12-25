@@ -16,6 +16,8 @@ import {
 } from "./provider.js";
 import {
   ambiguity,
+  cheaperEdit,
+  quantityEdit,
   catalogueText,
   conflictingIngredient,
   targets,
@@ -24,7 +26,11 @@ import {
   type Limits,
 } from "./policy.js";
 import { config } from "../config.js";
-import { requestedFood, unsupportedPreferences } from "./ingredients.js";
+import {
+  requestedFood,
+  sameDishFamily,
+  unsupportedPreferences,
+} from "./ingredients.js";
 import { spicePreference } from "./spice.js";
 
 type Dish = ToolOutput<"get_menu">["dishes"][number];
@@ -154,12 +160,33 @@ export async function plan(
   // A validated search may specify a continuation. Reuse the same menu, ID
   // validation and edit path as a multi-step model plan.
   let continuation: Plan | undefined;
+  const cheaper = cheaperEdit.test(text);
+  if (cheaper && prior && cart.restaurant_id) {
+    await verifyMenu({
+      restaurant_id: cart.restaurant_id,
+      ...hard(state.restrictions),
+      limit: 25,
+    });
+    const old = choices.get(prior.dish_id);
+    if (!old || old.price !== prior.price) return clarify(t, "cheaper");
+    const replacement = [...choices.values()]
+      .filter(
+        (d) =>
+          d.price < old.price &&
+          d.veg_type === old.veg_type &&
+          sameDishFamily(old.name, d.name),
+      )
+      .sort((a, b) => a.price - b.price || b.rating - a.rating)[0];
+    if (!replacement) return clarify(t, "cheaper");
+    continuation = {
+      name: "add_to_cart",
+      args: { op: "swap", dish_id: old.id, replacement_id: replacement.id },
+    };
+  }
   // A single explicit edit is already fully specified by the live cart.
   // Reuse all version, budget, target and approval checks below.
   if (cart.items.length === 1 && prior) {
-    const count = text
-      .match(/^(?:please )?make it (one|two|three|four|[1-9]\d?)[.!]?$/i)?.[1]
-      ?.toLowerCase();
+    const count = quantityEdit(text);
     const remove = text
       .match(/^remove (?:the )?([a-z ]+?)[.!]?$/i)?.[1]
       ?.toLowerCase();
@@ -477,6 +504,7 @@ export async function plan(
     if (
       op === "swap" &&
       !milderSwap &&
+      !cheaper &&
       !/swap|replace|instead|hata|badal|बदल/i.test(text)
     )
       throw new AgentError("FORBIDDEN_ACTION");

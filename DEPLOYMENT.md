@@ -1,8 +1,8 @@
 # Deploy Twiggy Genie on Render with MongoDB Atlas
 
-**Prepared only.** The [public GitHub repository](https://github.com/aayushiisiingh/Twiggy-Genie) was empty at the 24 December review. The [Blueprint](render.yaml) proposes **one paid Starter web service in Singapore**. Applying it can start a deployment and incur charges. Review the plan, data region and price and obtain approval first. Automatic Git-triggered deploys are disabled. The pre-deploy step requires an eligible paid service per the [Render Blueprint reference](https://render.com/docs/blueprint-spec).
+**Source published, deployment pending.** Use a verified revision of [public main](https://github.com/aayushiisiingh/Twiggy-Genie). The [Blueprint](render.yaml) proposes **one paid Starter web service in Singapore**. Applying it can start a deployment and incur charges. Review the plan, data region and price and obtain approval first. Automatic Git-triggered deploys are disabled. The pre-deploy step requires an eligible paid service per the [Render Blueprint reference](https://render.com/docs/blueprint-spec).
 
-## 1. Before publishing
+## 1. Before deployment
 
 - Complete [P0 gates](RELEASE-BLOCKERS.md). Confirm the official brief unlock time, eligibility and deadline. Revoke the previously shared Groq key, review usage, verify revocation and use a new server-side key. Do not put credentials in Git, CLI arguments, screenshots, build logs, URLs or Vite variables.
 - Use the repository root as the work directory. Use Node 24, npm 11 and the committed lockfile. Reproduce the build below in a fresh checkout. Review the actual staged files, run `npm run scan:secrets` and check `git ls-files data docs/screenshots .local-assets evals/results`. Only evals/results/.gitkeep should appear. Confirm `git check-ignore .env` succeeds. Do not distribute a zip of the working directory or the local .git directory.
@@ -10,7 +10,7 @@
 
 ### Publish only the reviewed branch
 
-Count distinct dates on the branch being published. Local backup refs can contain other copies of the same history. Resolve the [eligibility issue](RELEASE-BLOCKERS.md#submission-checklist) before the first push. After separate approval for publication, confirm the working tree is clean, `origin` points at the repository above, and no unexpected remote refs appeared. Review any unexpected output before proceeding.
+Count distinct dates on the branch being published. Local backup refs can contain other copies of the same history. Discuss the [eligibility issue](RELEASE-BLOCKERS.md#submission-checklist) with the organizer before submission. For subsequent authorized pushes, confirm the working tree is clean, `origin` points at the repository above, and no unexpected remote refs appeared. Review any unexpected output before proceeding.
 
 ```sh
 git status --short --branch

@@ -4,9 +4,28 @@ Twiggy Genie is a simulated food-ordering app for India AI Open Round 2. The bro
 
 **Reviewer guide** · [Setup](#local-setup) · [Test logins](#test-logins) · [Feature status](#feature-status) · [AI usage log](#ai-usage-log) · [Architecture diagram](ARCHITECTURE.md#system-diagram) · [Tool contracts](#tool-contracts) · [Measured results](#final-local-review)
 
-**Submission status as of 25 December 2026** — The [source is public](https://github.com/aayushiisiingh/Twiggy-Genie). GitHub Actions passed for [`fe70470`](https://github.com/aayushiisiingh/Twiggy-Genie/actions/runs/51676185271) and [`c2af966`](https://github.com/aayushiisiingh/Twiggy-Genie/actions/runs/51676187560). Those runs predate the production smoke step below. The five-day commit history requirement remains unmet. There is no deployed demo or challenge submission. Public HTTPS, incognito access and hosted Genie still need [verification after deployment](DEPLOYMENT.md#5-verify-an-authorized-staging-deployment).
+**Release status · 26 December 2026** — [Source on GitHub](https://github.com/aayushiisiingh/Twiggy-Genie) · [Actions](https://github.com/aayushiisiingh/Twiggy-Genie/actions/workflows/ci.yml) · [Submission checklist](RELEASE-BLOCKERS.md#submission-checklist) · [Compliance evidence](CHALLENGE-COMPLIANCE.md). No hosted demo or submission yet. The branch has three distinct India dates, short of the required five. Public HTTPS, incognito access and hosted Genie require [deployment verification](DEPLOYMENT.md#5-verify-an-authorized-staging-deployment).
 
-The [submission checklist](RELEASE-BLOCKERS.md#submission-checklist) and [compliance audit](CHALLENGE-COMPLIANCE.md) record the 24 December review. The [asset register](ASSETS.md) and [dataset guide](DATASET.md) explain what can be distributed and how to obtain the original inputs.
+The most recent full live run scored **37/40 (92.5%)**. The preceding publication run scored **39/40 (97.5%)**. The [targeted rechecks](#final-local-review) are separate. The release checks use scripted planning and speech because rotation of a previously disclosed provider key has not been confirmed. No new live score is claimed.
+
+## How an order works
+
+```mermaid
+flowchart LR
+  A["Type or review a voice draft"] --> B["Genie checks preferences"]
+  B -->|Ambiguous| Q["Ask one question"]
+  Q --> A
+  B -->|Clear| C["Search and verify menu via MCP"]
+  C --> D["Edit cart and show preview"]
+  D -->|User approves| E{"Over ₹2,000?"}
+  E -->|Yes| F["Ask for a second approval"]
+  F -->|Approved| G["Validate and place once"]
+  E -->|No| G
+  G --> H["Track delivery by SSE"]
+  D -->|Edit or expiry| B
+```
+
+**Stack** — TypeScript and npm workspaces. React 19, Vite 8 and Tailwind CSS 4 for the browser. Node.js 24, Express 5, Argon2id, Mongoose 9, MongoDB replica sets and shared Zod 4 schemas for the API. The official MCP TypeScript SDK uses Streamable HTTP. The OpenAI SDK connects to Groq or OpenRouter for planning. Optional Groq Whisper handles dictation. Node's test runner, Playwright with Chrome, Docker Compose and GitHub Actions cover verification. See the [architecture](ARCHITECTURE.md), [asset register](ASSETS.md) and [dataset guide](DATASET.md).
 
 ## Local setup
 
@@ -232,15 +251,20 @@ Transport errors use HTTP 401 for invalid credentials, 403 for disallowed origin
 
 ## Verification
 
+**26 December release checks** — A clean temporary checkout with the candidate changes passed 113/113 tests, 25/25 adversarial scenarios, lint, typechecking, Compose validation, the production build and loopback HTTPS smoke. Chrome exercised desktop, tablet and mobile layouts with scripted planning and speech. The SDK and MCP Inspector passed. All 120 restaurants and 3,000 dishes matched on the second seed with zero writes. npm audit reported zero vulnerabilities and the credential scan found no matches. Public infrastructure and live providers were outside this run.
+
+Run the adversarial command in a fresh checkout if you need to retain an existing private `evals/results/adversarial.json`.
+
 ```sh
 docker compose config -q
 npm run data:verify
 npm run analyze
 npm run lint
 npm run typecheck
-npm test
 npm run seed:verify
-npm run mcp:verify
+npm test
+npm run eval:adversarial
+npm run mcp:verify -- --inspector
 npm run test:production
 npm run scan:secrets
 npm audit
@@ -248,7 +272,7 @@ npm audit
 
 The compiled smoke requires OpenSSL for its disposable local TLS proxy. The integration suites use disposable single-member MongoDB replica sets on loopback. Seed verification uses a separate standalone mongod. The first run downloads the binary. Neither command uses your configured database. Seed verification invokes the CLI twice and asserts full readback and zero writes on rerun. The integration suite uses the official MCP client.
 
-The [GitHub Actions workflow](.github/workflows/ci.yml) runs the core suite, adversarial checks and `npm run test:production` on pushes and pull requests. The production command builds all three workspaces once, then starts the compiled API with a disposable replica set. It checks health, HTTPS, MCP bearer authentication, checkout, order streaming and graceful shutdown with an open subscription. The secret scan checks the same web build. These checks require no Atlas credentials or live model key.
+The [GitHub Actions workflow](.github/workflows/ci.yml) runs the core suite, adversarial checks and `npm run test:production` on pushes and pull requests. Seed verification downloads the MongoDB binary before parallel test workers start. The production command builds all three workspaces once, then starts the compiled API with a disposable replica set. It checks health, HTTPS, MCP bearer authentication, checkout, order streaming and graceful shutdown with an open subscription, then restarts the API against the same database and verifies the complete delivery history without duplicate orders. The secret scan checks the same web build. These checks require no Atlas credentials or live model key.
 
 Run `npm run test:browser` separately with Google Chrome installed and port 5173 free. It uses a temporary database, scripted model responses and headless Chrome to exercise mobile onboarding and desktop login. For the compiled service, follow the [production configuration](DEPLOYMENT.md#3-configure-the-single-service) and [build, seed and startup commands](DEPLOYMENT.md#4-exact-commands).
 
@@ -493,6 +517,12 @@ Genie now checks explicit ingredients and protein names before ranking, on menu 
 
 **Targeted recheck only** — All 12 affected original cases passed, with zero observed constraint violations. Six used Groq and six were deterministic conflict refusals. Three eligible orders were previewed and approved, nine cases resulted in refusals. There were 36 MCP calls, 4,534 input and 518 output tokens, mean case latency 409.42 ms and estimated cost USD 0.001864. The earlier [publication check](#publication-check--24-december-2026) measured 39/40. A later [full run](#final-local-review) tested the protein repair. See the [reproduction commands](evals/README.md#targeted-ingredient-recheck).
 
+## Walkthrough
+
+1. In a fresh Bengaluru vegetarian account with a ₹1,000 cap, request two Mysore Masala Dosas from Chaat Hub 1. Inspect the search and menu calls and verify the preview. Say “actually just one” and check the new quantity. With one line, “something cheaper” looks for a strictly lower price at the same outlet, preserving quantity and recognized ingredients. With multiple lines Genie asks which one to change.
+2. Edit the cart or let the preview expire. The old approval cannot place an order. The server verifies a single-use confirmation against its owner, expiry, cart version and current quote inside a transaction. The model cannot call placement. Review the fresh preview before approving.
+3. Show the [chicken biryani failure](#publication-check--24-december-2026). The original search ranked mutton first. The repair constrains the search and checks the ingredient again on the actual menu. Missing matches lead to clarification. Keep the failed measurement visible alongside the targeted recheck.
+
 ## Test logins
 
 The seed creates catalogue records only. Reviewers create their own isolated web accounts in **Sign up**. Choose a unique email and a private 12–128 character password for each account. There is no email verification step or shared production password. For example, replace `<unique>` with a fresh suffix and use these synthetic profiles.
@@ -513,7 +543,7 @@ The seed creates catalogue records only. Reviewers create their own isolated web
 | M1 · Auth and profiles | Signup, login, logout, profile edits and ownership passed local tests. | No shared accounts, email recovery or MFA. |
 | M2 · Commerce | 120 restaurants, 3,000 dishes, combined filters, ETA, cart edits and all five delivery states verified. | Orders and delivery are simulated. |
 | M3 · MCP | All eight tools exercised with the SDK over HTTP. Inspector verified discovery and invocation. | External clients collect consent before invoking place_order. |
-| M4 · Genie | Live planning, clarification, quantity edits, swaps, cart previews and separate approvals exercised. | Named-food matching is finite. The latest preference fix has a three-case live recheck. |
+| M4 · Genie | Live planning, clarification, quantity edits, swaps, cart previews and separate approvals exercised. | Named-food matching is finite. Follow-up changes in this release have offline coverage only. |
 | M5 · Guardrails | Code enforces profile exclusions, diet, spending limits, closure, one-time confirmation and high-value acknowledgement. 25 local probes passed. | Listed allergens cannot establish cross-contact safety. Hidden tests are unavailable. |
 | M6 · Evaluations | [Full runs and targeted checks](#final-local-review) are reported separately. | Model outputs and latency vary. |
 | G1–G3 | Streamed chat events, expandable tool activity, delivered-order memory and SSE tracking work locally. | The UI streams application events and verified text. |
@@ -546,4 +576,4 @@ All attempts completed without provider or infrastructure errors. The full run u
 - **Cases 2, 30 and 36** failed in the full run. The Jain lunch triggered a generic question, the gluten-free Jain search acquired an unrequested spice minimum of four, and the Chennai chicken request returned no match. The recorded events omit raw planner arguments, so the precise cause of the last miss is uncertain.
 - **Separate follow-up** restricted optional search filters in the initial model schema and checked the returned plan in code. All three original cases then used Groq and verified a menu. The lunch and biryani requests reached preview before a separate approval. The gluten-free request returned a recommendation without a cart write. Two provider requests remained. There is no new 40-case measurement of the filter changes.
 
-The [evaluation protocol](evals/README.md#full-evaluation-after-ingredient-checks) records commands. The final local checks passed 101/101 tests, 25/25 adversarial probes, lint, typechecking, build, compiled production smoke, Chrome with scripted planning and speech, SDK and Inspector. The repeated seed verified 120 restaurants and 3,000 dishes with zero second-pass writes. npm audit reported zero vulnerabilities. Review the [open release items](RELEASE-BLOCKERS.md) before publication.
+The [evaluation protocol](evals/README.md#full-evaluation-after-ingredient-checks) records commands. The 24 December local checks passed 101/101 tests, 25/25 adversarial probes, lint, typechecking, build, compiled production smoke, Chrome with scripted planning and speech, SDK and Inspector. The repeated seed verified 120 restaurants and 3,000 dishes with zero second-pass writes. npm audit reported zero vulnerabilities. Review the [open release items](RELEASE-BLOCKERS.md) before deployment.

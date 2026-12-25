@@ -1,6 +1,6 @@
 # Phase 8 production readiness · 24 December 2026
 
-**Decision — local verification only. Public release is pending.** No external service, GitHub repository or submission was created. The application places simulated orders. It has no real checkout, payment or rider service.
+**Historical audit.** The source has since been published. See the [current checklist](../RELEASE-BLOCKERS.md) for CI, eligibility and deployment status. The application places simulated orders. It has no real checkout, payment or rider service.
 
 ## Evidence and reproduction
 
@@ -26,7 +26,7 @@ The [production smoke](../apps/api/test/production.mjs) sets NODE_ENV to product
 - One compiled-API run received SSE events at 2, 1,706, 2,713, 4,731 and 5,750 ms after subscription. The delivered dinner dish appeared as the usual choice, the preferred cuisine matched, and reordering left the persisted order count unchanged.
 - Seed readback verified 120 restaurants and 3,000 dishes with zero writes on repeat. Compose configuration, lint, typechecking, build, Inspector and the SDK client passed. The local adversarial suite passed 25/25. The npm dependency audit reported zero known vulnerabilities at check time. No hosted CI or public network test was performed.
 
-## Outstanding release steps
+## Outstanding release steps at the 24 December review
 
 ### Repository and secrets
 
