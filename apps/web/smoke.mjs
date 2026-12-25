@@ -93,6 +93,10 @@ try {
       configurable: true,
     });
   });
+  // Keep this suite on the native recognizer even when a Groq key is installed.
+  await page.route("**/api/genie/voice", (route) =>
+    route.fulfill({ json: { available: false } }),
+  );
   page.setDefaultTimeout(10000);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();

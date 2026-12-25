@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect } from "react";
+import { useId, useState, useRef, useEffect } from "react";
 import { Mic, Square, Volume2, VolumeX } from "lucide-react";
 import { Button } from "./ui";
+import { canRecord, dictate } from "./dictation";
 interface Recognition {
   lang: string;
   processLocally?: boolean;
@@ -42,6 +43,31 @@ export function Voice({
     [info, say] = useState(""),
     [speak, toggle] = useState(false);
   const recognition = useRef<Recognition | null>(null);
+  const cloud = useRef<AbortController | null>(null);
+  const [stop, setStop] = useState<(() => void) | null>(null);
+  const disclosure = useId();
+  const [available, enable] = useState(false);
+  const [mode, select] = useState("browser");
+  const browserLang = lang === "hinglish" ? "hi-IN" : lang;
+  useEffect(() => {
+    if (!canRecord()) return;
+    const controller = new AbortController();
+    void fetch("/api/genie/voice", { signal: controller.signal })
+      .then(async (res) => {
+        if (
+          res.ok &&
+          (await res.json()).available &&
+          !controller.signal.aborted
+        ) {
+          enable(true);
+          if (!recognition.current) select("groq");
+        }
+      })
+      .catch(() => {
+        /* A failed capability check leaves browser mode selected. */
+      });
+    return () => controller.abort();
+  }, []);
   const installed = useRef("");
   useEffect(() => {
     const engine = w.SpeechRecognition ?? w.webkitSpeechRecognition;
@@ -49,18 +75,20 @@ export function Voice({
     installed.current = "";
     // Only use existing packs. Never initiate a language download on a user's device.
     void engine
-      ?.available?.({ langs: [lang], processLocally: true })
+      ?.available?.({ langs: [browserLang], processLocally: true })
       .then((status) => {
-        if (current && status === "available") installed.current = lang;
+        if (current && status === "available") installed.current = browserLang;
       })
       .catch(() => {});
     return () => {
       current = false;
     };
-  }, [lang]);
+  }, [browserLang]);
   useEffect(
     () => () => {
       record(false);
+      cloud.current?.abort();
+      cloud.current = null;
       const current = recognition.current;
       recognition.current = null;
       current?.abort();
@@ -78,7 +106,7 @@ export function Voice({
     }
     try {
       const utterance = new SpeechSynthesisUtterance(reply);
-      utterance.lang = lang;
+      utterance.lang = browserLang;
       utterance.onerror = (event) => {
         if (!["canceled", "interrupted"].includes(event.error)) unavailable();
       };
@@ -91,10 +119,66 @@ export function Voice({
       cancelled = true;
       window.speechSynthesis?.cancel();
     };
-  }, [reply, speak, busy, lang]);
+  }, [reply, speak, busy, browserLang]);
+  function cancelRecording() {
+    cloud.current?.abort();
+    cloud.current = null;
+    setStop(null);
+    record(false);
+    say("Voice input cancelled.");
+  }
+  async function capture() {
+    const controller = new AbortController();
+    cloud.current = controller;
+    record(true);
+    say("Waiting for microphone access…");
+    try {
+      const result = await dictate(
+        lang,
+        controller.signal,
+        (finish) => {
+          setStop(() => finish);
+          say("● Recording…");
+        },
+        () => {
+          setStop(null);
+          say("Transcribing…");
+        },
+      );
+      if (controller.signal.aborted) return;
+      if (typeof result === "string") {
+        say(result);
+        return;
+      }
+      write(result.text);
+      say("Review or edit the transcript, then press Send.");
+    } catch (error) {
+      if (!controller.signal.aborted)
+        say(
+          error instanceof DOMException && error.name === "NotAllowedError"
+            ? "Microphone permission denied. Type instead."
+            : "Could not transcribe. Try Browser mode or type instead.",
+        );
+    } finally {
+      if (cloud.current === controller) {
+        setStop(null);
+        cloud.current = null;
+        record(false);
+      }
+    }
+  }
   function mic() {
     if (active) {
+      if (cloud.current) {
+        stop?.();
+        return;
+      }
       recognition.current?.stop();
+      return;
+    }
+    if (mode === "groq") {
+      window.speechSynthesis?.cancel();
+      void capture();
       return;
     }
     const Recognizer = w.SpeechRecognition ?? w.webkitSpeechRecognition;
@@ -108,8 +192,8 @@ export function Voice({
       window.speechSynthesis?.cancel();
       const r = new Recognizer();
       recognition.current = r;
-      r.lang = lang;
-      if (installed.current === lang && "processLocally" in r) {
+      r.lang = browserLang;
+      if (installed.current === browserLang && "processLocally" in r) {
         r.processLocally = true;
       }
       let finished = false;
@@ -143,7 +227,7 @@ export function Voice({
         recognition.current = null;
       };
       record(true);
-      say("");
+      say("● Recording…");
       r.start();
     } catch {
       recognition.current = null;
@@ -156,8 +240,13 @@ export function Voice({
       <div className="row">
         <Button
           className={"mini " + (active ? "record" : "")}
-          title="Your browser may send speech to its recognition service"
-          disabled={busy}
+          title={
+            mode === "groq"
+              ? "Record up to 20 seconds for Groq transcription"
+              : "Your browser may send speech to its recognition service"
+          }
+          aria-describedby={mode === "groq" && !active ? disclosure : undefined}
+          disabled={busy || (active && mode === "groq" && !stop)}
           onClick={mic}
         >
           {active ? (
@@ -172,6 +261,11 @@ export function Voice({
             </>
           )}
         </Button>
+        {active && mode === "groq" && (
+          <Button className="mini" onClick={cancelRecording}>
+            Cancel voice
+          </Button>
+        )}
         <select
           disabled={active}
           aria-label="Speech language"
@@ -180,7 +274,22 @@ export function Voice({
         >
           <option value="en-IN">English</option>
           <option value="hi-IN">हिन्दी</option>
+          <option value="hinglish">Hinglish</option>
         </select>
+        {available && (
+          <select
+            aria-label="Voice service"
+            value={mode}
+            disabled={active}
+            onChange={(e) => {
+              select(e.target.value);
+              say("");
+            }}
+          >
+            <option value="groq">Groq</option>
+            <option value="browser">Browser</option>
+          </select>
+        )}
         <Button
           className="mini"
           disabled={active}
@@ -204,7 +313,13 @@ export function Voice({
           )}
         </Button>
       </div>
-      <small role="status">{active ? "● Recording…" : info}</small>
+      {mode === "groq" && !active && (
+        <small id={disclosure}>
+          Voice sends up to 20 seconds of audio to Groq. Review the text before
+          sending.
+        </small>
+      )}
+      <small role="status">{info}</small>
     </div>
   );
 }

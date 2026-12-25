@@ -20,6 +20,7 @@ import {
 import { config } from "./config.js";
 import { User, Confirmation, Cart } from "./models.js";
 import { reviewCart, type Identity } from "./ownership.js";
+import { transcribe } from "./genie/transcribe.js";
 
 const production = process.env.NODE_ENV === "production";
 if (production && !config.WEB_ORIGIN?.startsWith("https://"))
@@ -151,6 +152,22 @@ api.use((req, res, next) => {
     req.headers["sec-fetch-site"] === "cross-site"
   )
     return fail(res, 403, "ORIGIN_DENIED");
+  next();
+});
+api.get(
+  "/genie/voice",
+  authenticated(async (_user, _req, res) => {
+    res.json({ available: Boolean(process.env.GROQ_API_KEY) });
+  }),
+);
+api.post(
+  "/genie/transcribe/:lang",
+  limit(10),
+  authenticated(async (_user, req, res) => {
+    await transcribe(req, res);
+  }),
+);
+api.use((req, res, next) => {
   if (!["GET", "HEAD"].includes(req.method) && !req.is("application/json"))
     return fail(res, 415, "JSON_REQUIRED");
   next();

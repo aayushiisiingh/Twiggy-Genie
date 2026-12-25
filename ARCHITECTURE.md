@@ -11,7 +11,7 @@
 
 ## Identity and ownership
 
-The [auth router](apps/api/src/auth.ts) accepts web sessions on account and owner-scoped routes. Email normalization precedes lookup. A sparse unique MongoDB index resolves concurrent signup races. Login performs an Argon2id verification even for an unknown email. Each login rotates the eight-hour cookie. A password change is outside this phase. The API explicitly projects public profile fields and keeps credentials out of responses and logs. Production requires a configured HTTPS origin and a Secure, HttpOnly, SameSite=Strict __Host- cookie. JSON-only writes, origin validation, cross-site rejection and no cross-origin access limit browser forgery. Clients without Origin can use JSON directly.
+The [auth router](apps/api/src/auth.ts) accepts web sessions on account and owner-scoped routes. Email normalization precedes lookup. A sparse unique MongoDB index resolves concurrent signup races. Login performs an Argon2id verification even for an unknown email. Each login rotates the eight-hour cookie. A password change is outside this phase. The API explicitly projects public profile fields and keeps credentials out of responses and logs. Production requires a configured HTTPS origin and a Secure, HttpOnly, SameSite=Strict __Host- cookie. JSON writes (except authenticated voice uploads), origin validation, cross-site rejection and no cross-origin access limit browser forgery. Clients without Origin can use JSON directly.
 
 | Credential | Issuance and lifetime | Verification |
 |---|---|---|
@@ -172,7 +172,9 @@ The [suggestion service](apps/api/src/picks.ts) shares discovery eligibility, co
 
 ### Speech and client secrets
 
-The optional Web Speech interface starts only from a button, with en-IN or hi-IN selected. Recognition writes to the editable composer. No speech callback submits a turn. Synthesis reads the latest assistant reply on opt-in and cancels on mute or unmount. Browser services may handle audio remotely. The application receives submitted text only. Unsupported APIs and errors fall back to typing.
+The [voice control](apps/web/src/Voice.tsx) checks session-only `GET /api/genie/voice` for availability. Groq mode records up to 20 seconds after a user click. The browser releases the microphone and converts the recording to 16 kHz mono signed little-endian PCM. `POST /api/genie/transcribe/:lang` accepts only `application/octet-stream` for `en-IN`, `hi-IN` or `hinglish`. The [transcription handler](apps/api/src/genie/transcribe.ts) uses the same origin and session checks as chat, limits uploads to 640,000 bytes and ten attempts per IP per minute, rejects silence and wraps the samples in WAV in memory. Groq Whisper receives audio with an English or Hindi hint, or automatic detection for Hinglish. No app audio files or chat records are written by this endpoint. The Groq key stays on the server. Cancel aborts local work and any pending request. Delivery to an upstream service cannot be undone.
+
+Browser mode retains the native Web Speech path. Browser services may handle speech remotely. Neither path initiates a chat turn or approves an order. The user reviews and sends the editable text. Speech synthesis reads the latest assistant reply on opt-in and cancels on mute or unmount.
 
 MCP settings use the session-only token issuance and deletion endpoints. The raw external token exists in component memory until navigation, rotation or revocation. The copyable configuration uses a placeholder. Clipboard copies are user-controlled and can outlive the session. Only a digest is stored server-side. External tokens expire after 24 hours and logout revokes them. Genie delegation remains private and separate.
 

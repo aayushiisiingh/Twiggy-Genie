@@ -60,6 +60,10 @@ try {
   const page = await browser.newPage({
     permissions: direct ? [] : ["microphone"],
   });
+  // Keep this suite on the native recognizer even when a Groq key is installed.
+  await page.route("**/api/genie/voice", (route) =>
+    route.fulfill({ json: { available: false } }),
+  );
   page.setDefaultTimeout(15000);
   const res = await page.request.post(origin + "/api/auth/signup", {
     data: {

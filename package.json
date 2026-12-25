@@ -28,6 +28,7 @@
     "eval:multi": "node --conditions=development --import tsx evals/multi.ts",
     "eval:languages": "node --conditions=development --import tsx evals/languages.ts",
     "test:voice": "npm run build -w @twiggy/web && node --conditions=development --import tsx apps/web/voice-smoke.mjs",
+    "test:voice:groq": "npm run build -w @twiggy/web && node --conditions=development --import tsx apps/web/dictation-smoke.mjs",
     "test:production": "npm run build && node --import tsx apps/api/test/production.mjs",
     "data:fetch": "node --use-system-ca scripts/dataset.mjs",
     "data:verify": "node scripts/dataset.mjs --verify",
