@@ -1,10 +1,31 @@
 # Deploy Twiggy Genie on Render with MongoDB Atlas
 
-**Source published, deployment pending.** Use a verified revision of [public main](https://github.com/aayushiisiingh/Twiggy-Genie). The [Blueprint](render.yaml) proposes **one paid Starter web service in Singapore**. Applying it can start a deployment and incur charges. Review the plan, data region and price and obtain approval first. Automatic Git-triggered deploys are disabled. The pre-deploy step requires an eligible paid service per the [Render Blueprint reference](https://render.com/docs/blueprint-spec).
+[Live demo](https://twiggy-genie-jaba.onrender.com) · [Health](https://twiggy-genie-jaba.onrender.com/health) · [Readiness](https://twiggy-genie-jaba.onrender.com/ready)
+
+## Hosted verification
+
+On 27 December 2026 Render deployed [f05353f](https://github.com/aayushiisiingh/Twiggy-Genie/commit/f05353f1f08cd203bc733aa2612086a1270adfb6). The production seed verified and wrote 120 restaurants and 3,000 dishes. Both Singapore outbound ranges were active in Atlas. The service account has read/write access scoped to the application database. The previous Groq key was revoked and the replacement configured on Render.
+
+| Public check | Observed result |
+|---|---|
+| HTTPS | UI, `/health` and `/ready` passed. Unauthenticated MCP POST returned 401. |
+| `POST https://twiggy-genie-jaba.onrender.com/api/eval/token` | Fresh token-only responses and isolated carts for all four diets, including repeated vegetarian requests. |
+| `https://twiggy-genie-jaba.onrender.com/mcp` | The official SDK discovered eight tools, verified R001 and D0001 and reached a ₹343 preview with a 30-minute ETA. |
+| Private Chrome context | Started signed out, registered a synthetic account, verified the secure session and received metered live Groq output for “Add one Chilli Paneer from Royal Point 3”. The ₹184 confirmation control appeared. Order history stayed empty and logout invalidated the session. |
+
+The observed Genie sequence was `view_cart → search_restaurants → get_menu → add_to_cart → preview_order`. Both checks stopped at preview. Placement, tracking, cancellation and SSE restart recovery have separate local coverage. This smoke test did not rerun the 40-intent evaluation.
+
+```sh
+npm run verify:https -- --base=https://twiggy-genie-jaba.onrender.com --browser
+```
+
+This command creates synthetic users and consumes provider quota. [Render Free](https://render.com/docs/free) can sleep after 15 idle minutes. Open the app and wait for readiness before running timed checks. The simulator can pause during sleep.
+
+**Cost warning** — The live service was created manually. The optional [Blueprint](render.yaml) selects paid Starter compute with a separate pre-deploy step. Applying it can incur charges.
 
 ## 1. Before deployment
 
-- Complete [P0 gates](RELEASE-BLOCKERS.md). Confirm the official brief unlock time, eligibility and deadline. Revoke the previously shared Groq key, review usage, verify revocation and use a new server-side key. Do not put credentials in Git, CLI arguments, screenshots, build logs, URLs or Vite variables.
+- Complete [P0 gates](RELEASE-BLOCKERS.md). Confirm the official brief unlock time, eligibility and deadline. Review provider usage and use a dedicated server-side key. Do not put credentials in Git, CLI arguments, screenshots, build logs, URLs or Vite variables.
 - Use the repository root as the work directory. Use Node 24, npm 11 and the committed lockfile. Reproduce the build below in a fresh checkout. Review the actual staged files, run `npm run scan:secrets` and check `git ls-files data docs/screenshots .local-assets evals/results`. Only evals/results/.gitkeep should appear. Confirm `git check-ignore .env` succeeds. Do not distribute a zip of the working directory or the local .git directory.
 - Original challenge files and raw reports are excluded. The build fetches the [official ZIP](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip) for private processing. [Dataset instructions](DATASET.md) include offline acquisition and pinned checksums. Never publish the backend build directory as a static website. Serve only apps/web/dist. Keep [asset notices](ASSETS.md) in the build.
 
@@ -33,7 +54,7 @@ Only once these checks pass and publication is authorized, use `git push --set-u
 
 ## 3. Configure the single service
 
-After authorization, create a Blueprint from the eligible GitHub repository and review render.yaml. Use the root directory, one persistent Node web instance and /ready as the health check. Keep the simulator running. The API serves the compiled frontend and all endpoints under one origin. Genie connects to its own process at 127.0.0.1 on the actual listening port. No separate static service or CORS setup is needed.
+For the free setup choose **New → Web Service → Public Git Repository** in Render. Use `https://github.com/aayushiisiingh/Twiggy-Genie`, branch `main`, Node, Singapore, Free, repository root and health path `/ready`. Copy the service's outbound ranges from Connect to Atlas. The API serves the compiled frontend, MCP and simulator on one origin. Internal MCP uses loopback on the actual listening port.
 
 | Variable | Required value |
 |---|---|
@@ -41,7 +62,7 @@ After authorization, create a Blueprint from the eligible GitHub repository and 
 | BIND_HOST and PORT | 0.0.0.0 and Render's injected PORT. [Render port binding](https://render.com/docs/web-services). Local default is 127.0.0.1. |
 | WEB_ORIGIN | Exact public HTTPS origin, no path or trailing slash. On Render the default is [RENDER_EXTERNAL_URL](https://render.com/docs/environment-variables) when RENDER=true. For a custom domain set WEB_ORIGIN explicitly and use it consistently. |
 | TRUST_PROXY_HOPS | Blueprint assumes one trusted immediate proxy. Verify that it appends or overwrites the real client IP at that depth on every ingress path, including private networking. Restrict direct access. Adjust for the actual [Express proxy topology](https://expressjs.com/en/guide/behind-proxies.html). Direct local default is 0. Never trust arbitrary forwarded headers. |
-| MONGODB_URI and GROQ_API_KEY | Enter in the dashboard when prompted by sync=false. Use the rotated key and verify spending and quota alerts. Update secrets through the dashboard on rotation. |
+| MONGODB_URI and GROQ_API_KEY | Set both privately in the service Environment panel. Use the rotated key and verify spending and quota alerts. Update secrets through the dashboard on rotation. |
 | GENIE_PROVIDER and GENIE_MODEL | groq and openai/gpt-oss-120b. |
 | Timing and cost | The Blueprint sets the four bounds below. Leave both optional price variables unset unless using verified current rates. |
 
@@ -68,22 +89,22 @@ Keep process-local delegation and rate limiting on one instance. Test real clien
 
 ## 4. Exact commands
 
-Run these stages from the root. Render executes the first on build, the second before each deployment and the third as the long-running process.
+Run from the root. Free uses the build command below and a single combined start command.
 
 **Build**
 ```sh
 npm ci --include=dev && npm run data:fetch && npm run analyze && npm run build
 ```
 
-**Production seed** with explicit MONGODB_URI and NODE_ENV=production
+**Start on Render Free** with explicit MONGODB_URI and NODE_ENV=production
 
 ```sh
-npm run seed:production
+npm run seed:production && npm start
 ```
 
-This verifies file checksums, runs the compiled seed, checks for a writable transaction-capable server and verifies the database readback. Do not seed during a pull-request build. A failed pre-deploy must stop the rollout.
+Each startup verifies file checksums and replica set availability, upserts the catalogue by original ID and checks full readback. The API starts only if seeding succeeds. Keep database writes out of the build.
 
-**Start**
+**Paid Blueprint only** — Use `npm run seed:production` as the pre-deploy command, then start with
 ```sh
 npm start
 ```

@@ -4,9 +4,18 @@ Twiggy Genie is a simulated food-ordering app for India AI Open Round 2. The bro
 
 **Reviewer guide** · [Setup](#local-setup) · [Test logins](#test-logins) · [Feature status](#feature-status) · [AI usage log](#ai-usage-log) · [Architecture diagram](ARCHITECTURE.md#system-diagram) · [Tool contracts](#tool-contracts) · [Measured results](#final-local-review)
 
-**Release status · 27 December 2026** — [Source on GitHub](https://github.com/aayushiisiingh/Twiggy-Genie) · [Actions](https://github.com/aayushiisiingh/Twiggy-Genie/actions/workflows/ci.yml) · [Submission checklist](RELEASE-BLOCKERS.md#submission-checklist) · [Compliance evidence](CHALLENGE-COMPLIANCE.md). No hosted demo or submission yet. Public HTTPS, incognito access and hosted Genie require [deployment verification](DEPLOYMENT.md#5-verify-an-authorized-staging-deployment).
+**[Live demo](https://twiggy-genie-jaba.onrender.com)** · [Health](https://twiggy-genie-jaba.onrender.com/health) · [Database readiness](https://twiggy-genie-jaba.onrender.com/ready) · [GitHub Actions](https://github.com/aayushiisiingh/Twiggy-Genie/actions/workflows/ci.yml)
 
-The most recent full live run scored **37/40 (92.5%)**. The preceding publication run scored **39/40 (97.5%)**. The [targeted rechecks](#final-local-review) are separate. The release checks use scripted planning and speech because rotation of a previously disclosed provider key has not been confirmed. No new live score is claimed.
+| Evaluator access | Public URL |
+|---|---|
+| Streamable HTTP MCP | `https://twiggy-genie-jaba.onrender.com/mcp` |
+| Fresh bearer token | `POST https://twiggy-genie-jaba.onrender.com/api/eval/token` |
+
+Allow about a minute for Render Free to wake after inactivity. Open the demo and choose **Sign up** with a [synthetic test profile](#test-logins), or [connect an MCP client](#connect-an-mcp-client) without a web account.
+
+**Verified 27 December 2026** · A fresh private Chrome session reached a ₹184 Chilli Paneer preview using live Groq. The external SDK discovered all eight tools and reached a separate ₹343 preview. Neither test placed an order. See the [hosted verification](DEPLOYMENT.md#hosted-verification) and [submission checklist](RELEASE-BLOCKERS.md#submission-checklist).
+
+The most recent full live evaluation scored **37/40 (92.5%)**. The earlier publication run scored **39/40 (97.5%)**. The [targeted rechecks](#final-local-review) and deployment smoke tests are separate from both runs.
 
 ## How an order works
 
@@ -29,7 +38,7 @@ flowchart LR
 
 ## Deployment
 
-Use the [Atlas and Render guide](DEPLOYMENT.md) and [Blueprint](render.yaml) after approval. The single Node service hosts the UI, API, MCP and simulator. Configure a transaction-capable database and a rotated provider key in the host's secret store. Verify the public origin with the [private-browser check](DEPLOYMENT.md#5-verify-an-authorized-staging-deployment) before sharing it.
+The demo runs on Render Free in Singapore with MongoDB Atlas Free in Mumbai. Follow the [deployment guide](DEPLOYMENT.md) to reproduce the dashboard settings. The optional [Blueprint](render.yaml) uses a paid Starter plan.
 
 ## Local setup
 
@@ -163,16 +172,16 @@ The example suppresses the credential. The only response field on success is `{"
 
 ## Connect an MCP client
 
-Use **Streamable HTTP** at `http://127.0.0.1:3000/mcp`. A client outside this machine needs the HTTPS URL of a separately hosted instance. No public deployment is supplied. Run the local setup above for manual use. There is no login step for evaluators. In a private terminal, obtain a fresh token without printing it.
+Use **Streamable HTTP** at `https://twiggy-genie-jaba.onrender.com/mcp`. The endpoint requires an authenticated MCP client. Opening it directly in a browser does not initialize a session. Evaluators can obtain a token without a web login. For local development replace the public origin below with `http://127.0.0.1:3000`.
 
 ```sh
-export TWIGGY_TOKEN="$(curl -fsS http://127.0.0.1:3000/api/eval/token \
+export TWIGGY_TOKEN="$(curl -fsS https://twiggy-genie-jaba.onrender.com/api/eval/token \
   -H 'Content-Type: application/json' \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' \
   | node -pe 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).token')"
 ```
 
-Keep this variable private and unset it when done. Each success creates a different user with an empty cart. Reuse the same token through the whole order. No cookie or session ID is required. Every MCP request requires `Authorization: Bearer <token>`. Clients should send `Content-Type: application/json`, `Accept: application/json, text/event-stream` and the negotiated MCP-Protocol-Version after initialization. Send one JSON-RPC message per POST. GET and DELETE return 405 because the server provides neither standalone streams nor session deletion.
+Use the token only with the same origin that issued it. Keep this variable private and unset it when done. Each success creates a different user with an empty cart. Reuse the same token through the whole order. No cookie or session ID is required. Every MCP request requires `Authorization: Bearer <token>`. Clients should send `Content-Type: application/json`, `Accept: application/json, text/event-stream` and the negotiated MCP-Protocol-Version after initialization. Send one JSON-RPC message per POST. GET and DELETE return 405 because the server provides neither standalone streams nor session deletion.
 
 ### Reproduce the client checks
 
@@ -195,7 +204,7 @@ Use the following project `.mcp.json` entry and start Claude Code from the shell
   "mcpServers": {
     "twiggy": {
       "type": "http",
-      "url": "http://127.0.0.1:3000/mcp",
+      "url": "https://twiggy-genie-jaba.onrender.com/mcp",
       "headers": { "Authorization": "Bearer ${TWIGGY_TOKEN}" }
     }
   }
@@ -415,9 +424,9 @@ The evaluation endpoint is independent of web login. Each request creates a sepa
 
 ### Security and deployment boundaries
 
-Passwords use Argon2id with 19 MiB, two iterations and one lane. One eight-hour HttpOnly Strict cookie and one independent 24-hour MCP credential are supported per account. Only credential digests are stored. Serve UI and API on the same HTTPS origin in production, set NODE_ENV=production and WEB_ORIGIN to that exact origin without a trailing slash. Production cookies are Secure. Never log credentials, request bodies, cookies, confirmation paths or authorization headers at the proxy.
+Passwords use Argon2id with 19 MiB, two iterations and one lane. One eight-hour HttpOnly Strict cookie and one independent 24-hour MCP credential are supported per account. Only credential digests are stored. Serve UI and API on the same HTTPS origin in production, set NODE_ENV=production and use Render’s default HTTPS origin or set WEB_ORIGIN to the exact custom origin without a trailing slash. Production cookies are Secure. Never log credentials, request bodies, cookies, confirmation paths or authorization headers at the proxy.
 
-Per-IP limits per minute are 10 signups, 15 logins, 10 user token issuances, 90 combined auth requests, 20 profile changes and 120 eval issuances. A limit returns 429. Counters are process-local. Before scaling, configure trusted proxy hops and a shared limiter. Keep the eval contract reachable to challenge clients without a human login. Coordinate any network allowlist with evaluators. Expiry does not delete eval accounts. Plan retention and abuse controls before public exposure. Email verification, account recovery, MFA, geocoding and live payments remain outside this phase.
+Per-IP limits per minute are 10 signups, 15 logins, 10 user token issuances, 90 combined auth requests, 20 profile changes and 120 eval issuances. A limit returns 429. Counters are process-local. Before scaling, configure trusted proxy hops and a shared limiter. Keep the eval contract reachable to challenge clients without a human login. Coordinate any network allowlist with evaluators. Expiry does not delete eval accounts. Monitor usage and periodically clean up synthetic accounts. Email verification, account recovery, MFA, geocoding and live payments remain outside this phase.
 
 ## Phase 3 commerce API
 
@@ -511,7 +520,7 @@ Run `npm run test:browser -- --live` with a server-side provider key for the rea
 
 Case 8 requested chicken biryani for two. Genie previewed two mutton biryanis. The harness approved the displayed preview and a simulated order was created. This is a task failure despite the valid consent sequence and compatible profile. Five of five exercised checkouts waited for consent. None exceeded ₹2,000, so the separate high-value tests remain necessary. No case was replaced with a previous attempt. See [the evaluation protocol](evals/README.md) for reproduction and [the matrix](CHALLENGE-COMPLIANCE.md) for the prior results.
 
-For deployment use [DEPLOYMENT.md](DEPLOYMENT.md) and [render.yaml](render.yaml). The external verifier stops at preview unless explicit approval for a fixed simulated fixture is supplied. Native dictation remains an experimental bonus.
+See the [live deployment guide](DEPLOYMENT.md). The external verifier stops at preview unless explicit approval for a fixed simulated fixture is supplied. Native dictation remains an experimental bonus.
 
 ## Pre-publication corrections · 24 December 2026
 

@@ -1,6 +1,6 @@
 # Phase 8 production readiness · 24 December 2026
 
-**Historical audit.** The source has since been published. See the [current checklist](../RELEASE-BLOCKERS.md) for CI, eligibility and deployment status. The application places simulated orders. It has no real checkout, payment or rider service.
+**Historical audit.** The [live demo](https://twiggy-genie-jaba.onrender.com) passed [hosted verification](../DEPLOYMENT.md#hosted-verification) on 27 December 2026. The authenticated MCP endpoint is `https://twiggy-genie-jaba.onrender.com/mcp`. See the [current checklist](../RELEASE-BLOCKERS.md) for CI, eligibility and deployment status. The application places simulated orders. It has no real checkout, payment or rider service.
 
 ## Evidence and reproduction
 
@@ -62,4 +62,4 @@ The earlier test and evaluation counts above describe the preceding Phase 8 chec
 
 ## Publication follow-up
 
-This file records the earlier Phase 8 checks. [DEPLOYMENT.md](../DEPLOYMENT.md) now supersedes its runtime steps. Production supports a configurable bind address, serves the Vite build, uses a pre-deploy checksum-verified seed and tests a loopback TLS terminator. The new independent run completed 40/40 with 39 successes. See [current blockers](../RELEASE-BLOCKERS.md) before any public action. Native transcription is an experimental bonus only.
+This file records the earlier Phase 8 checks. [DEPLOYMENT.md](../DEPLOYMENT.md) now supersedes its runtime steps. Production supports a configurable bind address, serves the Vite build, runs a checksum-verified seed at startup on Render Free and tests a loopback TLS terminator. The new independent run completed 40/40 with 39 successes. See [current blockers](../RELEASE-BLOCKERS.md) before any public action. Native transcription is an experimental bonus only.
