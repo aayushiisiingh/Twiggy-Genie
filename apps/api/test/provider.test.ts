@@ -163,3 +163,92 @@ test("the initial provider schema only offers grounded meal and heat preferences
     "quantity",
   ]);
 });
+
+test("Groq HTTP and streamed tool rejections regenerate one plan without replaying untrusted output", async () => {
+  for (const streamed of [false, true]) {
+    let attempts = 0;
+    const provider = providerAdapter(
+      () => "test-placeholder",
+      async (_url, init) => {
+        const body = JSON.parse(String(init?.body));
+        assert.equal(body.tool_choice, "required");
+        assert.equal(body.parallel_tool_calls, false);
+        assert(!JSON.stringify(body).includes("private-detail"));
+        if (++attempts === 1) {
+          const failure = {
+            error: {
+              code: "tool_use_failed",
+              type: "invalid_request_error",
+              message: "private-detail",
+            },
+          };
+          return streamed
+            ? sse(failure)
+            : Response.json(failure, { status: 400 });
+        }
+        assert.match(
+          body.messages[0].content,
+          /previous tool output was rejected/,
+        );
+        return sse({
+          choices: [
+            {
+              delta: {
+                tool_calls: [
+                  {
+                    index: 0,
+                    function: {
+                      name: "get_menu",
+                      arguments: '{"restaurant_id":"R001"}',
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        });
+      },
+    );
+    assert.deepEqual(
+      await provider(ctx, definitions, AbortSignal.timeout(3000), () => {}),
+      { name: "get_menu", args: { restaurant_id: "R001" } },
+    );
+    assert.equal(attempts, 2);
+  }
+});
+
+function sse(chunk: unknown) {
+  return new Response(
+    "data: " + JSON.stringify(chunk) + "\n\ndata: [DONE]\n\n",
+    { headers: { "content-type": "text/event-stream" } },
+  );
+}
+
+test("repeated tool rejection stops at two attempts and cancellation or unrelated errors never retry", async () => {
+  for (const [status, code, abort, expected, limit] of [
+    [400, "tool_use_failed", false, "INVALID_PLAN", 2],
+    [400, "bad_request", false, "MODEL_UNAVAILABLE", 1],
+    [401, "invalid_api_key", false, "PROVIDER_UNAVAILABLE", 1],
+    [429, "rate_limit_exceeded", false, "PROVIDER_RATE_LIMITED", 1],
+    [400, "tool_use_failed", true, "TIMEOUT", 1],
+  ] as const) {
+    let attempts = 0;
+    const ctrl = new AbortController();
+    const provider = providerAdapter(
+      () => "test-placeholder",
+      async () => {
+        attempts++;
+        if (abort) ctrl.abort();
+        return Response.json(
+          { error: { code, message: "private-detail" } },
+          { status },
+        );
+      },
+    );
+    await assert.rejects(
+      provider(ctx, definitions, ctrl.signal, () => {}),
+      { message: expected },
+    );
+    assert.equal(attempts, limit);
+  }
+});

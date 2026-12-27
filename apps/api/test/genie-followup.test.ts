@@ -83,3 +83,60 @@ test("multilingual edits ask one question and preserve multi-item carts", async 
   }
   assert.equal(await a.count(), 0);
 });
+
+test("a rejected Groq plan is regenerated with one cart edit and a separate approval", async () => {
+  const { app } = await import("../src/app.js");
+  const { providerAdapter } = await import("../src/genie/provider.js");
+  const a = await account(500, "Delhi");
+  let attempts = 0;
+  app.locals.genieProvider = providerAdapter(
+    () => "test-placeholder",
+    async () => {
+      if (++attempts === 1)
+        return Response.json(
+          {
+            error: {
+              code: "tool_use_failed",
+              message: "Tool choice is required, but model did not call a tool",
+            },
+          },
+          { status: 400 },
+        );
+      const fn = {
+        name: "search_restaurants",
+        arguments: JSON.stringify({
+          mode: "preview",
+          quantity: 1,
+          dish_name: "Chilli Paneer",
+          restaurant_name: "Royal Point 3",
+        }),
+      };
+      return new Response(
+        "data: " +
+          JSON.stringify({
+            choices: [{ delta: { tool_calls: [{ index: 0, function: fn }] } }],
+          }) +
+          "\n\ndata: [DONE]\n\n",
+        { headers: { "content-type": "text/event-stream" } },
+      );
+    },
+  );
+  const result = await a.send("Add one Chilli Paneer from Royal Point 3");
+  assert.equal(result.stage, "AWAITING_CONFIRMATION");
+  assert.equal(attempts, 2);
+  assert.deepEqual(
+    result.events.flatMap((e) => (e.type === "tool_start" ? [e.name] : [])),
+    [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order",
+    ],
+  );
+  assert.equal(a.state.cart?.items[0]?.quantity, 1);
+  assert.equal(await a.count(), 0);
+  assert.equal((await a.send("yes")).stage, "PLACED");
+  assert.equal(await a.count(), 1);
+  assert.equal(attempts, 2);
+});

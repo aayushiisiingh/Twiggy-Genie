@@ -104,6 +104,28 @@ export function usage(input: number, output: number): Meter {
         : (input * a + output * b) / 1_000_000,
   };
 }
+// Never log request bodies, tool arguments, provider messages or arbitrary headers.
+function reportQuota(headers?: Headers) {
+  if (config.GENIE_PROVIDER !== "groq" || process.env.RENDER !== "true") return;
+  const safe: Record<string, string> = {};
+  for (const field of [
+    "remaining-requests",
+    "remaining-tokens",
+    "reset-requests",
+    "reset-tokens",
+    "limit-requests",
+    "limit-tokens",
+  ]) {
+    const value = headers?.get("x-ratelimit-" + field);
+    if (value && /^[0-9.dhms]{1,32}$/.test(value)) safe[field] = value;
+  }
+  if (Object.keys(safe).length)
+    console.info("Groq quota", JSON.stringify(safe));
+}
+
+const toolReminder =
+  "Emit exactly one available function call. Never return plain text or null arguments. Omit unspecified optional fields. If unsure, call respond with question set to dish, target or preference.";
+
 export function providerAdapter(
   key = providerKey,
   transport?: typeof fetch,
@@ -122,51 +144,61 @@ export function providerAdapter(
       maxRetries: 0,
       timeout: config.GENIE_TIMEOUT_MS,
     });
-    try {
+    // Only regenerate the proposed plan. No MCP execution or checkout is inside this boundary.
+    async function propose(repair: boolean): Promise<Plan> {
       const first =
         Array.isArray((context.cart as { items?: unknown[] })?.items) &&
         (context.cart as { items: unknown[] }).items.length === 0 &&
         !context.observations.length &&
         definitions.some((t) => t.name === "search_restaurants");
-      const stream = await client.chat.completions.create(
-        {
-          model,
-          stream: true,
-          ...(config.GENIE_PROVIDER === "openrouter"
-            ? { stream_options: { include_usage: true } }
-            : {}),
-          tool_choice: "required",
-          parallel_tool_calls: false,
-          max_completion_tokens: 900,
-          ...(model === "openai/gpt-oss-120b"
-            ? { reasoning_effort: "low" as const }
-            : {}),
-          messages: [
-            {
-              role: "system",
-              content: first ? discoveryInstructions : instructions,
-            },
-            { role: "user", content: JSON.stringify(context) },
-          ],
-          tools: (first
-            ? discoveryDefinitions(definitions, context.text)
-            : definitions
-          ).map((t) => ({
-            type: "function",
-            function: {
-              name: t.name,
-              description: t.description,
-              parameters: {
-                type: "object",
-                properties: t.inputSchema.properties,
-                required: t.inputSchema.required ?? [],
-                additionalProperties: false,
+      const { data: stream, response } = await client.chat.completions
+        .create(
+          {
+            model,
+            stream: true,
+            ...(config.GENIE_PROVIDER === "openrouter"
+              ? { stream_options: { include_usage: true } }
+              : {}),
+            tool_choice: "required",
+            parallel_tool_calls: false,
+            max_completion_tokens: 900,
+            ...(model === "openai/gpt-oss-120b"
+              ? { reasoning_effort: "low" as const }
+              : {}),
+            messages: [
+              {
+                role: "system",
+                content:
+                  (first ? discoveryInstructions : instructions) +
+                  " " +
+                  toolReminder +
+                  (repair
+                    ? " Your previous tool output was rejected. Regenerate a single valid call using only the supplied schema and preserve every restriction."
+                    : ""),
               },
-            },
-          })),
-        },
-        { signal },
-      );
+              { role: "user", content: JSON.stringify(context) },
+            ],
+            tools: (first
+              ? discoveryDefinitions(definitions, context.text)
+              : definitions
+            ).map((t) => ({
+              type: "function",
+              function: {
+                name: t.name,
+                description: t.description,
+                parameters: {
+                  type: "object",
+                  properties: t.inputSchema.properties,
+                  required: t.inputSchema.required ?? [],
+                  additionalProperties: false,
+                },
+              },
+            })),
+          },
+          { signal },
+        )
+        .withResponse();
+      reportQuota(response.headers);
       let name = "",
         raw = "",
         measured = false;
@@ -212,9 +244,25 @@ export function providerAdapter(
         return { name, args: filters, selection: { mode, quantity } };
       }
       return { name, args };
+    }
+    const rejectedTool = (e: unknown) =>
+      config.GENIE_PROVIDER === "groq" &&
+      e instanceof OpenAI.APIError &&
+      (e.status === 400 || e.status === undefined) &&
+      e.code === "tool_use_failed";
+    try {
+      try {
+        return await propose(false);
+      } catch (error) {
+        if (!rejectedTool(error) || signal.aborted) throw error;
+        return await propose(true);
+      }
     } catch (e) {
+      if (signal.aborted) throw new AgentError("TIMEOUT");
+      if (e instanceof OpenAI.APIError) reportQuota(e.headers);
+      if (rejectedTool(e)) throw new AgentError("INVALID_PLAN");
       if (e instanceof AgentError) throw e;
-      if (signal.aborted || e instanceof OpenAI.APIConnectionTimeoutError)
+      if (e instanceof OpenAI.APIConnectionTimeoutError)
         throw new AgentError("TIMEOUT");
       if (e instanceof OpenAI.APIError && e.status === 429)
         throw new AgentError("PROVIDER_RATE_LIMITED");
