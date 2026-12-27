@@ -4,7 +4,7 @@ Twiggy Genie is a simulated food-ordering app for India AI Open Round 2. The bro
 
 **Reviewer guide** · [Setup](#local-setup) · [Test logins](#test-logins) · [Feature status](#feature-status) · [AI usage log](#ai-usage-log) · [Architecture diagram](ARCHITECTURE.md#system-diagram) · [Tool contracts](#tool-contracts) · [Measured results](#final-local-review)
 
-**Release status · 26 December 2026** — [Source on GitHub](https://github.com/aayushiisiingh/Twiggy-Genie) · [Actions](https://github.com/aayushiisiingh/Twiggy-Genie/actions/workflows/ci.yml) · [Submission checklist](RELEASE-BLOCKERS.md#submission-checklist) · [Compliance evidence](CHALLENGE-COMPLIANCE.md). No hosted demo or submission yet. The branch has three distinct India dates, short of the required five. Public HTTPS, incognito access and hosted Genie require [deployment verification](DEPLOYMENT.md#5-verify-an-authorized-staging-deployment).
+**Release status · 27 December 2026** — [Source on GitHub](https://github.com/aayushiisiingh/Twiggy-Genie) · [Actions](https://github.com/aayushiisiingh/Twiggy-Genie/actions/workflows/ci.yml) · [Submission checklist](RELEASE-BLOCKERS.md#submission-checklist) · [Compliance evidence](CHALLENGE-COMPLIANCE.md). No hosted demo or submission yet. Public HTTPS, incognito access and hosted Genie require [deployment verification](DEPLOYMENT.md#5-verify-an-authorized-staging-deployment).
 
 The most recent full live run scored **37/40 (92.5%)**. The preceding publication run scored **39/40 (97.5%)**. The [targeted rechecks](#final-local-review) are separate. The release checks use scripted planning and speech because rotation of a previously disclosed provider key has not been confirmed. No new live score is claimed.
 
@@ -26,6 +26,10 @@ flowchart LR
 ```
 
 **Stack** — TypeScript and npm workspaces. React 19, Vite 8 and Tailwind CSS 4 for the browser. Node.js 24, Express 5, Argon2id, Mongoose 9, MongoDB replica sets and shared Zod 4 schemas for the API. The official MCP TypeScript SDK uses Streamable HTTP. The OpenAI SDK connects to Groq or OpenRouter for planning. Optional Groq Whisper handles dictation. Node's test runner, Playwright with Chrome, Docker Compose and GitHub Actions cover verification. See the [architecture](ARCHITECTURE.md), [asset register](ASSETS.md) and [dataset guide](DATASET.md).
+
+## Deployment
+
+Use the [Atlas and Render guide](DEPLOYMENT.md) and [Blueprint](render.yaml) after approval. The single Node service hosts the UI, API, MCP and simulator. Configure a transaction-capable database and a rotated provider key in the host's secret store. Verify the public origin with the [private-browser check](DEPLOYMENT.md#5-verify-an-authorized-staging-deployment) before sharing it.
 
 ## Local setup
 
@@ -147,7 +151,7 @@ Search matches are leads. If the model proposes a dish directly from the latest 
 
 ## Test token and MCP
 
-Every valid JSON request creates a fresh user. Use one of veg, jain, eggetarian or nonveg and a dataset city. The budget is in whole rupees and may be omitted for sample profiles. Supply an empty allergens array if needed.
+Each successful `POST /api/eval/token` creates a fresh, isolated evaluation user without requiring a browser login. Use one of veg, jain, eggetarian or nonveg and a dataset city. The budget is in whole rupees and may be omitted for sample profiles. Supply an empty allergens array if needed.
 
 ```sh
 curl -fsS http://127.0.0.1:3000/api/eval/token \
@@ -251,7 +255,7 @@ Transport errors use HTTP 401 for invalid credentials, 403 for disallowed origin
 
 ## Verification
 
-**26 December release checks** — A clean temporary checkout with the candidate changes passed 113/113 tests, 25/25 adversarial scenarios, lint, typechecking, Compose validation, the production build and loopback HTTPS smoke. Chrome exercised desktop, tablet and mobile layouts with scripted planning and speech. The SDK and MCP Inspector passed. All 120 restaurants and 3,000 dishes matched on the second seed with zero writes. npm audit reported zero vulnerabilities and the credential scan found no matches. Public infrastructure and live providers were outside this run.
+**27 December release checks** — A clean temporary checkout of the application at `16a7973` passed 113/113 tests, 25/25 adversarial scenarios, lint, typechecking, Compose validation, the production build and loopback HTTPS smoke. Chrome exercised desktop, tablet and mobile layouts with scripted planning and speech. The SDK and MCP Inspector passed. All 120 restaurants and 3,000 dishes matched on the second seed with zero writes. npm audit reported zero vulnerabilities and the credential scan found no matches. Public infrastructure and live providers were outside this run.
 
 Run the adversarial command in a fresh checkout if you need to retain an existing private `evals/results/adversarial.json`.
 

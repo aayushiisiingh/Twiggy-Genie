@@ -1,25 +1,21 @@
 # Twiggy Genie release checklist
 
-**26 December 2026 · Source published, deployment and submission pending.** The [public repository](https://github.com/aayushiisiingh/Twiggy-Genie) contains the project. [Hosted CI](https://github.com/aayushiisiingh/Twiggy-Genie/actions/runs/51845052978) passed on `acfb352` including the production smoke. Verify the [workflow for the exact submission revision](https://github.com/aayushiisiingh/Twiggy-Genie/actions/workflows/ci.yml). No live service is claimed.
+**27 December 2026 · Source published, deployment and submission pending.** The [public repository](https://github.com/aayushiisiingh/Twiggy-Genie) contains the project. [Hosted CI](https://github.com/aayushiisiingh/Twiggy-Genie/actions/runs/51847259278) passed on `16a7973` including the production smoke. Verify the [workflow for the exact submission revision](https://github.com/aayushiisiingh/Twiggy-Genie/actions/workflows/ci.yml). No live service is claimed.
 
 ## Submission checklist
 
 | Official condition | Status | Evidence and remaining action |
 |---|---|---|
-| Public repository with five genuine commit dates | FAIL | Source is public. The branch covers 24, 25 and 26 December 2026 in India. The five-day condition remains unmet. |
+| Public repository | PASS | [Public main](https://github.com/aayushiisiingh/Twiggy-Genie) is available. Commit-day coverage is optional under the clarified checklist. |
 | No secrets in the repository or history | PASS | The local scanner found zero matches in candidate files, built web assets and Git objects. Only the empty marker is tracked under evaluation results. A key disclosed outside Git still needs revocation and replacement. |
 | Live link opens in incognito | PENDING | No hosted service exists. The [external check](DEPLOYMENT.md#5-verify-an-authorized-staging-deployment) is ready. Record the real deployment and test its HTTPS origin from a private browser. |
 | README and environment example | PASS | [Local setup](README.md#local-setup), [.env.example](.env.example), [test logins](README.md#test-logins), [feature status](README.md#feature-status) and [AI usage](README.md#ai-usage-log). Testers sign up with their own passwords. |
 | Architecture documentation | PASS | [Diagram](ARCHITECTURE.md#system-diagram), [data model](ARCHITECTURE.md#storage-and-consistency) and [trade-offs](ARCHITECTURE.md#design-trade-offs). |
 | Exact evaluation and MCP contracts | PASS | Locally verified POST /api/eval/token, the single token field, bearer authentication at /mcp, [eight named tools](README.md#tool-contracts), real SDK calls and Inspector discovery and invocation. Public routing remains pending. |
 
-### History investigation
+### Submission timing
 
-The first genuine project commits date to 24 December. The local history, reflogs and available backups did not establish a commit on 22 or 23 December. Earlier private copies of the same commits do not add dates. Count dates on the submitted branch with `git log main --format='%h %aI %cI'`.
-
-With a 27 December cutoff, even daily work from the 24th could cover at most four days. Disclose the shortfall to the organizer and request an eligibility ruling. Preserve genuine timestamps.
-
-Use the [branch publication procedure](DEPLOYMENT.md#publish-only-the-reviewed-branch) for future authorized updates.
+The supplied deadline is **27 December 2026 at 11:59 PM IST**. Preserve original timestamps. Check the public repository creation time against the official brief unlock separately.
 
 ## P0 · Source and eligibility
 
@@ -27,7 +23,7 @@ Use the [branch publication procedure](DEPLOYMENT.md#publish-only-the-reviewed-b
 - [x] **Clear frontend assets.** Replaced both JPEGs with original SVGs. The old JPEGs and prior screenshots remain local. The build includes both OFL licenses and the icon attributions. See [ASSETS.md](ASSETS.md).
 - [x] **Scan the publication candidates.** The scanner checks credential patterns in working files, the built web bundle and Git objects. It rejects private paths or pinned dataset contents in the index or history. Six local dataset blobs were outside the index and commit history during review. Push only the reviewed branch. Never distribute the working directory or local Git database.
 - [ ] **Rotate the previously disclosed Groq credential.** Revoke it with the provider, check account usage, verify revocation and store the replacement server-side. A clean repository scan cannot revoke a credential. No rotation was performed.
-- [ ] **Confirm timing and eligibility.** GitHub reported creation on 24 December 2026 at 09:28:47 UTC. Confirm the unlock time and how the organizer treats the missing dates.
+- [ ] **Confirm timing and eligibility.** GitHub reported creation on 24 December 2026 at 09:28:47 UTC. Confirm the official unlock time from the challenge dashboard.
 
 ## P0 · Before exposing a live service
 

@@ -100,7 +100,25 @@ Orders start at PLACED with a persisted nextAt and history. The worker advances 
 
 The worker reads overdue rows in batches of 100 and conditions each write on the previous status and deadline. It appends the scheduled transition timestamp and computes the next deadline from that time. Competing workers cannot append the same transition twice. A new worker resumes overdue steps without in-memory timers for individual orders. The injectable clock supports deterministic testing. ORDER_STEP_MS defaults to 30 seconds per stage and is independent of the ETA estimate. Post-write status events include the owner for status consumers. They are process-local and ephemeral. Persisted history remains authoritative.
 
-## Phase 4 MCP boundary
+## MCP request flow
+
+```mermaid
+sequenceDiagram
+    participant C as Evaluator
+    participant A as Express
+    participant M as MCP SDK
+    participant D as Commerce and MongoDB
+    C->>A: POST /api/eval/token with profile
+    A->>D: Create isolated user and store token digest
+    A-->>C: Token only
+    C->>A: POST /mcp with bearer on every request
+    A->>M: Authenticate and bind principal
+    M->>D: Validate tool input and apply owner scope
+    D-->>M: Authoritative result
+    M-->>C: Validated structured content and JSON text
+```
+
+### Streamable HTTP boundary
 
 [Transport](apps/api/src/mcp.ts) uses the official TypeScript SDK Server and StreamableHTTPServerTransport. The exact route is POST /mcp. Every accepted request gets a new server, request-local bearer principal and stateless transport. The SDK negotiates protocol versions and tools capability on initialize, handles notifications and returns JSON responses. Closing the response disposes that server. There is no mutable connection identity, standalone SSE channel, session cookie fallback or MCP session map. GET and DELETE return 405. Clients must authenticate initialization, discovery and each execution independently. A forwarded session ID, an unsupported protocol version or a batch is rejected.
 

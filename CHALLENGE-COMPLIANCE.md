@@ -1,13 +1,13 @@
 # Twiggy Genie challenge compliance audit
 
-## Release review · 26 December 2026
+## Release review · 27 December 2026
 
-The [repository](https://github.com/aayushiisiingh/Twiggy-Genie) is public. [GitHub Actions](https://github.com/aayushiisiingh/Twiggy-Genie/actions/runs/51845052978) passed for `acfb352`. The branch has three genuine India dates, 24–26 December. The supplied five-day requirement cannot be met by 27 December from this history. Eligibility is for the organizer to determine. See the [current submission checklist](RELEASE-BLOCKERS.md#submission-checklist).
+The [repository](https://github.com/aayushiisiingh/Twiggy-Genie) is public. [GitHub Actions](https://github.com/aayushiisiingh/Twiggy-Genie/actions/runs/51847259278) passed for `16a7973`. The final checklist treats commit-day coverage as optional. The deadline is 27 December 2026 at 11:59 PM IST. See the [current submission checklist](RELEASE-BLOCKERS.md#submission-checklist).
 
 - **Release verification** — [113/113 automated tests and 25/25 adversarial cases](README.md#verification) passed with no skipped tests. Chrome covered 375, 820 and 1440 px widths. The official SDK and Inspector passed. No credential matches or npm advisories were reported.
 - **M1–M3** — Local integration covers session and bearer isolation, filters and ETA, signed-in cart edits, transactional checkout, the order simulator, fresh evaluation tokens and the eight tools via the official SDK. Public ingress remains untested.
 - **M4–M5** — The release checks use scripted planning with real MCP and MongoDB. They exercise multi-turn edits, expired and high-value approvals, negative heat instructions, dietary limits and hostile listings. Prior live multilingual chat and three synthetic Groq Whisper samples are separate evidence. Physical audio and browser-native recognition remain experimental.
-- **M6** — The [historical full measurements](README.md#final-local-review) were checked against their original private checkpoints. The publication batch scored 39/40 and the subsequent full run scored 37/40. The 12/12 ingredient check and 3/3 preference check are independent subsets. No new full live run was authorized while key rotation was unconfirmed.
+- **M6** — The [historical full measurements](README.md#final-local-review) were checked against their original private checkpoints. The publication batch scored 39/40 and the subsequent full run scored 37/40. The 12/12 ingredient check and 3/3 preference check are independent subsets. Live calls were skipped because key rotation and quota were unconfirmed.
 - **Operations** — Local production verification includes TLS via a temporary proxy, graceful shutdown and a new server process resuming SSE against the same database. Hosted Atlas, public HTTPS, incognito access, provider quota and live deployment remain unverified.
 
 ## Historical audit · 24 December 2026
@@ -16,7 +16,7 @@ The matrix below preserves the results and source locations at that review. Late
 
 **PASS** means the stated check passed in the documented scope. **PARTIAL** means only part was demonstrated. **FAIL** means a test failed or an optional capability is absent. **PENDING** means a decision or external verification is still needed. The release blockers are in [RELEASE-BLOCKERS.md](RELEASE-BLOCKERS.md).
 
-The matrix has 114 checks across overlapping requirements. 103 passed, five were partial, four failed and two are pending. These counts are an audit inventory. They carry no challenge point values. The five-day Git history checklist is unmet. The other three failed checks are optional features including native dictation, group ordering and weather recommendations. Native dictation is experimental and does not block publication.
+The matrix has 114 checks across overlapping requirements. 103 passed, five were partial, four failed and two are pending. These counts are an audit inventory. They carry no challenge point values. The original audit counted commit-day coverage as a failure. It is now optional. The other three failed checks are optional features including native dictation, group ordering and weather recommendations. Native dictation is experimental and does not block publication.
 
 ## How to reproduce
 
@@ -229,7 +229,7 @@ B and L used Chrome, Vite, the HTTP API, database and actual MCP. L used Groq fo
 | E13 | Asset redistribution and provenance | ASSETS.md:1–22, W/ui.tsx:9–36,101–128, W/Landing.tsx:71–76, apps/web/public/THIRD-PARTY-NOTICES.txt:1–5 | Inspect build and source paths, compare licenses, B, P | Two new project SVGs replace unclear JPEGs. Old screenshots excluded. OFL 1.1 fonts, Lucide ISC and Feather MIT notices shipped. | PASS | New assets or dependencies can change coverage | Review notices whenever versions change. |
 | E14 | New public repository after brief unlock | docs/PRODUCTION_READINESS.md:29–35 | `git status -sb`, `git remote`, S | The configured GitHub repository was public and empty when checked anonymously. Created 24 December 2026 at 09:28:47 UTC. Official unlock timing is unverified. | PENDING | Ineligible repo timing | Confirm unlock, review contents and obtain authorization before publication. |
 | E15 | Production credential handling | A/config.ts:17–36, .env.example:8–18, docs/PRODUCTION_READINESS.md:31–35 | S and review credential handling | Provider credential previously disclosed outside the repository. Revocation and replacement not verified. | PENDING | Unauthorized quota or account usage | Revoke and rotate before further release use. |
-| E16 | Commits across five days | Supplied publication checklist | Git log and anonymous GitHub history | Local history covers only 24 December 2026. GitHub returned an empty history. | FAIL | Five-day evidence absent | Confirm eligibility with the organizer. Preserve genuine timestamps. |
+| E16 | Commit history | Earlier checklist | Git log | The original audit recorded one date at that point. | Historical FAIL | Optional under the final checklist | Preserve genuine timestamps. |
 
 ## Changes and disposition
 

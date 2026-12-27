@@ -10,7 +10,7 @@
 
 ### Publish only the reviewed branch
 
-Count distinct dates on the branch being published. Local backup refs can contain other copies of the same history. Discuss the [eligibility issue](RELEASE-BLOCKERS.md#submission-checklist) with the organizer before submission. For subsequent authorized pushes, confirm the working tree is clean, `origin` points at the repository above, and no unexpected remote refs appeared. Review any unexpected output before proceeding.
+Record the full SHA of the reviewed `main` revision and its successful Actions run. Match that SHA to the Render deployment before testing. For subsequent authorized pushes, confirm the working tree is clean, `origin` points at the repository above, and no unexpected remote refs appeared. Review any unexpected output before proceeding.
 
 ```sh
 git status --short --branch
@@ -93,6 +93,8 @@ The runtime needs workspace packages, native Argon2, apps/api/dist and apps/web/
 On `SIGTERM` the old instance stops accepting connections, stops its simulator and ends active order streams so browsers can reconnect and recover persisted status. The Blueprint allows [60 seconds for shutdown](https://render.com/docs/deploys) to accommodate the configured 45-second Genie deadline. Keep this margin when adjusting timeouts. During a staging rollout, check that tracking reconnects and the previous process exits cleanly.
 
 ## 5. Verify an authorized staging deployment
+
+Ensure the public edge allows JSON requests to `POST /api/eval/token` without a browser login or interactive CAPTCHA. Preserve the application rate limits. Forward the Authorization header to `/mcp` and reject missing or invalid bearer tokens. Disable response buffering for order SSE and Genie NDJSON.
 
 Use a separate operator checkout with npm ci --include=dev and npm run build complete. Replace the example origin with the actual authorized HTTPS origin. The check validates TLS certificates, rejects redirects, checks UI, health, readiness, unauthenticated MCP rejection, exact fresh evaluator tokens across all diets, independent carts, SDK discovery, R001, D0001, ₹343 and preview. It persists six synthetic accounts per invocation and test cart state. Tokens are never printed.
 
