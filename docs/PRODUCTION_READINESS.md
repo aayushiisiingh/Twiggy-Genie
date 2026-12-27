@@ -63,3 +63,7 @@ The earlier test and evaluation counts above describe the preceding Phase 8 chec
 ## Publication follow-up
 
 This file records the earlier Phase 8 checks. [DEPLOYMENT.md](../DEPLOYMENT.md) now supersedes its runtime steps. Production supports a configurable bind address, serves the Vite build, runs a checksum-verified seed at startup on Render Free and tests a loopback TLS terminator. The new independent run completed 40/40 with 39 successes. See [current blockers](../RELEASE-BLOCKERS.md) before any public action. Native transcription is an experimental bonus only.
+
+## Hosted evaluation · 27 December 2026
+
+The [hosted run](../README.md#hosted-evaluation) passed 39/40 (97.5%) with no observed constraint violations and one provider failure. The [web protocol](../evals/README.md#hosted-web-evaluation) used session-authenticated requests and HTTPS state readbacks. The [separate live checks](../DEPLOYMENT.md#additional-live-checks) exercised high-value approval, cancellation, SSE delivery and preference memory.

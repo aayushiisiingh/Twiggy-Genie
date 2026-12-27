@@ -23,6 +23,15 @@ This command creates synthetic users and consumes provider quota. [Render Free](
 
 **Cost warning** — The live service was created manually. The optional [Blueprint](render.yaml) selects paid Starter compute with a separate pre-deploy step. Applying it can incur charges.
 
+## Additional live checks
+
+On 27 December 2026 the [hosted evaluation](README.md#hosted-evaluation) scored **39/40 (97.5%)** with zero observed constraint violations and one provider failure. The following checks ran separately from the evaluation and the preview-only checks above.
+
+- The public SDK fixture placed, tracked and cancelled a simulated ₹343 order. MCP Inspector verified `tools/list` and `tools/call`.
+- A ₹2,058 simulated checkout required two approvals. The first left order history empty. The second created exactly one order.
+- The public SSE stream delivered PLACED, ACCEPTED, PREPARING, OUT_FOR_DELIVERY and DELIVERED at approximately 0.16, 28.70, 59.22, 88.71 and 119.03 seconds after subscription. The delivered dish then appeared in preference memory. The time-based section reported lunch.
+- A fresh private Chrome session again reached a metered ₹184 preview, verified empty order history and logged out. No order was placed during that browser check.
+
 ## 1. Before deployment
 
 - Complete [P0 gates](RELEASE-BLOCKERS.md). Confirm the official brief unlock time, eligibility and deadline. Review provider usage and use a dedicated server-side key. Do not put credentials in Git, CLI arguments, screenshots, build logs, URLs or Vite variables.

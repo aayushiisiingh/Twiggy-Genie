@@ -30,14 +30,15 @@ The supplied deadline is **27 December 2026 at 11:59 PM IST**. Preserve original
 - [x] **Prepare the production package.** [render.yaml](render.yaml) validates against the [Render schema](https://render.com/schema/render.yaml.json). A configurable bind address, same-origin static delivery, explicit proxy setting, compiled production seed and HTTPS verification script are implemented. Both preview-only and opt-in simulated checkout checks passed through a local TLS proxy.
 - [x] **Provision the free service.** Render Free connects to Atlas Free with a database-scoped user and two approved regional outbound ranges. The seed wrote 120 restaurants and 3,000 dishes.
 - [x] **Verify public traffic through preview.** HTTPS, health, readiness, token issuance, MCP authentication, menu and cart calls, and live Genie passed.
-- [ ] **Operational follow-up.** Check proxy attribution, backup and restore, alerting, quota, public SSE and full simulated checkout on an authorized test service.
+- [ ] **Operational follow-up.** Check proxy attribution, backup and restore, alerting and quota.
+- [x] **Verify live simulated checkout and public SSE.** [Additional checks](DEPLOYMENT.md#additional-live-checks) passed double approval, tracking, cancellation and delivered-order memory.
 
 ## P1 · Before submission
 
 - [x] **Run a complete fresh evaluation.** One independent publication-p0 batch completed all 40, with 39 successful and zero observed constraint violations. Preserved the earlier 37/40, 35/40 and targeted 10/10 evidence separately. No case was dropped. The suite passed 91/91, independent probes 25/25, and Inspector verified listing and invocation.
 - [x] **Correct the case 8 substitution.** Genie now checks named ingredients before selecting a ranked result and again on menu verification. The original 39/40 measurement remains historical. A targeted rerun is separate.
 - [x] **Measure the protein repair across the full dataset.** The [final local review](README.md#final-local-review) completed 40/40 cases, with 37 successes and no recorded violations. All 23 earlier result files retained their SHA-256 digests. The three misses passed a separate live recheck after the filter changes. The updated suite passed 101/101 and the adversarial checks passed 25/25.
-- [ ] **Remeasure before claiming any new full result.** Run a single named 40-case batch on the frozen revision only after verified rotation and sufficient quota. Keep all previous full and targeted measurements separate. The live browser smoke was a single request outside the evaluation suite.
+- [x] **Measure the deployed revision.** [Hosted evaluation](README.md#hosted-evaluation) passed 39/40 (97.5%) with zero observed violations. The case 35 provider failure remains counted. Monitor availability and improve meal suitability. The separate retry suggested a snack for dinner.
 - [x] **Verify hosted CI.** The public spice and voice commits passed on Ubuntu. Seed verification now runs before parallel tests to avoid competing MongoDB binary downloads. Check each subsequent revision by its exact hash.
 - [ ] **Finish operations and handoff.** Monitor database and provider errors, quota, order lag and stream disconnects. Test restart, restore and rollback. Set retention and recovery procedures. Confirm walkthrough materials, actual public URLs, challenge requirements and separate submission authorization.
 

@@ -291,3 +291,7 @@ The [data model](#storage-and-consistency) lists the eight stored entities, thei
 Genie narrows the first empty-cart search schema before sending it to the provider. A generic meal request can omit a dish and restaurant entirely. An ingredient with a dish family does not imply an outlet cuisine. Spice filters require a heat cue in the request. The server applies the same checks to the returned plan before merging preferences. Existing limits, diet, allergens, budgets, deadlines, ingredient checks and live menu verification remain in force. This applies to Genie's planning step only. The eight external MCP contracts are unchanged.
 
 The checks use a finite vocabulary. An unsupported phrase can still need clarification. Local evaluation traces preserve the resulting restrictions and tool sequence without retaining a complete raw provider payload. This limits diagnosis of transient model behavior.
+
+## Hosted evaluation · 27 December 2026
+
+The [hosted evaluation](README.md#hosted-evaluation) exercised the public web session, NDJSON events and authenticated cart, order and profile readbacks. The [HTTPS adapter](evals/README.md#hosted-web-evaluation) had no direct database access. Its latency includes network time. The in-process runner can additionally observe individual provider and MCP durations.

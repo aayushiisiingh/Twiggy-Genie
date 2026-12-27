@@ -2,7 +2,7 @@
 
 Twiggy Genie is a simulated food-ordering app for India AI Open Round 2. The browser and external MCP clients use the same commerce services. No food is delivered and no payment is collected.
 
-**Reviewer guide** · [Setup](#local-setup) · [Test logins](#test-logins) · [Feature status](#feature-status) · [AI usage log](#ai-usage-log) · [Architecture diagram](ARCHITECTURE.md#system-diagram) · [Tool contracts](#tool-contracts) · [Measured results](#final-local-review)
+**Reviewer guide** · [Setup](#local-setup) · [Test logins](#test-logins) · [Feature status](#feature-status) · [AI usage log](#ai-usage-log) · [Architecture diagram](ARCHITECTURE.md#system-diagram) · [Tool contracts](#tool-contracts) · [Measured results](#hosted-evaluation)
 
 **[Live demo](https://twiggy-genie-jaba.onrender.com)** · [Health](https://twiggy-genie-jaba.onrender.com/health) · [Database readiness](https://twiggy-genie-jaba.onrender.com/ready) · [GitHub Actions](https://github.com/aayushiisiingh/Twiggy-Genie/actions/workflows/ci.yml)
 
@@ -15,7 +15,7 @@ Allow about a minute for Render Free to wake after inactivity. Open the demo and
 
 **Verified 27 December 2026** · A fresh private Chrome session reached a ₹184 Chilli Paneer preview using live Groq. The external SDK discovered all eight tools and reached a separate ₹343 preview. Neither test placed an order. See the [hosted verification](DEPLOYMENT.md#hosted-verification) and [submission checklist](RELEASE-BLOCKERS.md#submission-checklist).
 
-The most recent full live evaluation scored **37/40 (92.5%)**. The earlier publication run scored **39/40 (97.5%)**. The [targeted rechecks](#final-local-review) and deployment smoke tests are separate from both runs.
+**[Hosted evaluation](#hosted-evaluation) · 27 December 2026** — **39/40 tasks passed (97.5%)**, with zero observed constraint violations. One provider failure remains in the denominator. The earlier [publication run](#publication-check--24-december-2026) and [local review](#final-local-review) are separate measurements.
 
 ## How an order works
 
@@ -558,8 +558,8 @@ The seed creates catalogue records only. Reviewers create their own isolated web
 | M3 · MCP | All eight tools exercised with the SDK over HTTP. Inspector verified discovery and invocation. | External clients collect consent before invoking place_order. |
 | M4 · Genie | Live planning, clarification, quantity edits, swaps, cart previews and separate approvals exercised. | Named-food matching is finite. Follow-up changes in this release have offline coverage only. |
 | M5 · Guardrails | Code enforces profile exclusions, diet, spending limits, closure, one-time confirmation and high-value acknowledgement. 25 local probes passed. | Listed allergens cannot establish cross-contact safety. Hidden tests are unavailable. |
-| M6 · Evaluations | [Full runs and targeted checks](#final-local-review) are reported separately. | Model outputs and latency vary. |
-| G1–G3 | Streamed chat events, expandable tool activity, delivered-order memory and SSE tracking work locally. | The UI streams application events and verified text. |
+| M6 · Evaluations | [Hosted and historical results](#hosted-evaluation) are reported separately. | Model outputs and latency vary. |
+| G1–G3 | Streamed chat events, expandable tool activity, delivered-order memory and SSE tracking were exercised on the live service. | The UI streams application events and verified text. |
 | Bonus | Typed and synthetic spoken Hinglish, Hindi and English requests reached preview. Time-based suggestions were exercised. | Dictation is experimental. Speech synthesis completed without an audibility check. Group ordering and weather are absent. |
 
 ## AI usage log
@@ -574,9 +574,38 @@ This is a retrospective disclosure of work supported by the available project hi
 
 No provider keys, private conversations, raw challenge records or checkout credentials are included in this log.
 
+## Hosted evaluation
+
+On 27 December 2026, [deployed revision f05353f](https://github.com/aayushiisiingh/Twiggy-Genie/commit/f05353f) handled the 40 supplied intents over public HTTPS using Render Free, Atlas Free and Groq `openai/gpt-oss-120b`. The [project scorer](evals/scoring.ts) evaluated each original record once. The 40 records contain 13 distinct request strings.
+
+| Metric | Hosted run `hosted-27` |
+|---|---:|
+| Task success across all attempts | **39/40 (97.5%)** |
+| Completed cases | 39 |
+| Cases with observed constraint violations | 0/40 |
+| Provider failures / infrastructure failures | 1 / 0 |
+| Chat turns / metered model calls | 45 / 27 |
+| MCP calls, total / mean per attempt | 115 / 2.875 |
+| Mean / P95 latency per attempt | 3,187.475 ms / 8,772 ms |
+| Reported input / output tokens | 20,925 / 2,772 |
+| Estimated cost of reported usage | USD 0.00887337 |
+| Previews followed by separate approval and simulated placement | 5/5 |
+
+The 39 successes comprised 5 approved checkouts, 10 refusals, 6 clarifications, 7 alternatives and 11 recommendations. None of the five previews exceeded ₹2,000. A [separate public checkout check](DEPLOYMENT.md#additional-live-checks) verified double approval, delivery tracking and preference memory.
+
+**Case 35** returned `PROVIDER_UNAVAILABLE` for a dairy-free vegetarian dinner in Pune. The cart stayed empty and no order was placed. The batch resumed at case 36. A separate retry passed the rubric with a ₹126 Peanut Chikki suggestion, a weak match for dinner. The retry does not change the result.
+
+The [hosted protocol](evals/README.md#hosted-web-evaluation) used fresh web accounts, a ₹1,000,000 signup ceiling for the 39 profiles missing a budget, and network-inclusive turn timing. Compare the earlier runs with those differences in mind. The cost estimate excludes unreported usage.
+
+| Separate 40-case runs | Success | Observed violations | Mean MCP calls | Mean latency |
+|---|---:|---:|---:|---:|
+| [Publication · 24 Dec](#publication-check--24-december-2026) | 39/40 (97.5%) | 0/40 | 2.925 | 960.55 ms |
+| [Local review · 24 Dec](#final-local-review) | 37/40 (92.5%) | 0/40 | 2.575 | 522.13 ms |
+| Hosted · 27 Dec | 39/40 (97.5%) | 0/40 | 2.875 | 3,187.475 ms |
+
 ## Final local review
 
-On 24 December 2026, the latest independent full run scored **37/40 (92.5%)**. The tested source is available on `main` at `91bfd396d6d5`, which has the same Git tree as the original local evaluation commit `bb40b9ed8a1b`. The earlier [39/40 publication run](#publication-check--24-december-2026) remains a separate historical result. The 40 profiles cover 13 distinct request strings. These results do not predict the hidden score.
+On 24 December 2026, the independent local full run scored **37/40 (92.5%)**. The tested source is available on `main` at `91bfd396d6d5`, which has the same Git tree as the original local evaluation commit `bb40b9ed8a1b`. The earlier [39/40 publication run](#publication-check--24-december-2026) remains a separate historical result. The 40 profiles cover 13 distinct request strings. These results do not predict the hidden score.
 
 | Groq openai/gpt-oss-120b | Success | Observed violations | MCP calls total / mean | Mean / P95 latency | Input / output tokens | Estimated USD |
 |---|---:|---:|---:|---:|---:|---:|
@@ -587,6 +616,6 @@ All attempts completed without provider or infrastructure errors. The full run u
 
 - **Case 8** correctly previewed two chicken biryanis in Mumbai after the protein repair.
 - **Cases 2, 30 and 36** failed in the full run. The Jain lunch triggered a generic question, the gluten-free Jain search acquired an unrequested spice minimum of four, and the Chennai chicken request returned no match. The recorded events omit raw planner arguments, so the precise cause of the last miss is uncertain.
-- **Separate follow-up** restricted optional search filters in the initial model schema and checked the returned plan in code. All three original cases then used Groq and verified a menu. The lunch and biryani requests reached preview before a separate approval. The gluten-free request returned a recommendation without a cart write. Two provider requests remained. There is no new 40-case measurement of the filter changes.
+- **Separate follow-up** restricted optional search filters in the initial model schema and checked the returned plan in code. All three original cases then used Groq and verified a menu. The lunch and biryani requests reached preview before a separate approval. The gluten-free request returned a recommendation without a cart write. Two provider requests remained. The later [hosted run](#hosted-evaluation) passed all three of these cases.
 
-The [evaluation protocol](evals/README.md#full-evaluation-after-ingredient-checks) records commands. The 24 December local checks passed 101/101 tests, 25/25 adversarial probes, lint, typechecking, build, compiled production smoke, Chrome with scripted planning and speech, SDK and Inspector. The repeated seed verified 120 restaurants and 3,000 dishes with zero second-pass writes. npm audit reported zero vulnerabilities. Review the [open release items](RELEASE-BLOCKERS.md) before deployment.
+The [evaluation protocol](evals/README.md#full-evaluation-after-ingredient-checks) records commands. The 24 December local checks passed 101/101 tests, 25/25 adversarial probes, lint, typechecking, build, compiled production smoke, Chrome with scripted planning and speech, SDK and Inspector. The repeated seed verified 120 restaurants and 3,000 dishes with zero second-pass writes. npm audit reported zero vulnerabilities. See the [current release checklist](RELEASE-BLOCKERS.md).

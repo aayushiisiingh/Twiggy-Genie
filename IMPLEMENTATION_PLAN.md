@@ -31,3 +31,7 @@ The [evaluation protocol](evals/README.md) and [measured results](README.md#phas
 ## Phase 8 · Bonus features and readiness audit
 
 The [audit and release checklist](docs/PRODUCTION_READINESS.md) covers browser speech, live English, Hindi and Hinglish orders, delivered preferences, India-time suggestions, real-time tracking and production-mode verification. The [live demo](https://twiggy-genie-jaba.onrender.com) passed [hosted verification](DEPLOYMENT.md#hosted-verification) on 27 December 2026. Challenge submission remains pending. No group-ordering or weather integration is included.
+
+## Hosted evaluation · 27 December 2026
+
+The [deployed evaluation](README.md#hosted-evaluation) passed 39/40 original cases. The provider failure in case 35 and the weak dinner suggestion on retry identify two follow-up areas, provider reliability and meal relevance.

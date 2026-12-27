@@ -1,6 +1,16 @@
 # Evaluation protocol v1
 
-This rubric applies unchanged to the baseline and final runs. Use the original 40 records (13 distinct request strings) in dataset order. Keep repeats, profiles, supplied budgets and expected fields intact. Missing budget means no profile ceiling. The API assigns its fixed evaluation point for each city. Only the profile and original request enter the application. Expected fields and the independent catalogue oracle stay outside Genie.
+This rubric applies unchanged to the baseline and final runs. Use the original 40 records (13 distinct request strings) in dataset order. Keep repeats, profiles, supplied budgets and expected fields intact. In the local runner, a missing budget means no profile ceiling. The API assigns its fixed evaluation point for each city. Only the profile and original request enter the application. Expected fields and the independent catalogue oracle stay outside Genie.
+
+## Hosted web evaluation
+
+The [27 December results](../README.md#hosted-evaluation) came from a private HTTPS adapter against revision `f05353f`. The standard `npm run eval:live` starts a local server with a live provider. It does not target Render. The hosted run used the same [scorer](scoring.ts) with the following differences.
+
+1. Create a fresh synthetic web account per record using the city centre, original diet and allergens. Web signup requires a budget. Preserve the one supplied ₹400 budget and use the maximum ₹1,000,000 for the 39 omissions. Keep the original records unchanged for scoring.
+2. Read `GET /api/genie`, send each original text to `POST /api/genie/turn` with the conversation ID and revision, then parse the streamed events. Read back the authenticated cart, orders and profile after every turn. Only approve an eligible preview in a separate turn. A high-value prompt requires another approval. Log out after the case.
+3. Count MCP tool starts. Sum elapsed time from each turn request through the end of its stream, including network and approval turns. Exclude signup, state readbacks, logout and pacing. Average over all 40 attempts. P95 is the 38th sorted value. The client cannot measure internal provider and tool timings separately.
+4. Count only reported usage events. At the project's reference rates, (20,925 × $0.33 + 2,772 × $0.71) / 1,000,000 = **$0.00887337**. The failed request reported no usage. Actual billing is unknown.
+5. Preserve the checkpoint across interruptions. The run paused after the provider failure at 35 and resumed with 36–40 only. The diagnostic retry, incognito smoke, SDK and Inspector checks and ₹2,058 simulation are outside the scored batch. Keep private traces out of Git.
 
 ## Success conditions
 
